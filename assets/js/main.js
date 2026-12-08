@@ -103,21 +103,86 @@
   new PureCounter();
 
   /**
-   * Animate the skills items on reveal
+   * Interactive skills network
    */
-  let skillsAnimation = document.querySelectorAll('.skills-animation');
-  skillsAnimation.forEach((item) => {
-    new Waypoint({
-      element: item,
-      offset: '80%',
-      handler: function(direction) {
-        let progress = item.querySelectorAll('.progress .progress-bar');
-        progress.forEach(el => {
-          el.style.width = el.getAttribute('aria-valuenow') + '%';
+  const skillsNetwork = document.querySelector('[data-skills-network]');
+  if (skillsNetwork) {
+    const visual = skillsNetwork.querySelector('[data-skill-visual]');
+    const svg = skillsNetwork.querySelector('.skill-network-lines');
+    const hubLabel = skillsNetwork.querySelector('[data-skill-hub-label]');
+    const categoryButtons = skillsNetwork.querySelectorAll('[data-skill-category]');
+    const skillNodes = skillsNetwork.querySelectorAll('[data-skill-node]');
+    const svgNamespace = 'http://www.w3.org/2000/svg';
+
+    function drawSkillConnections() {
+      const visualRect = visual.getBoundingClientRect();
+      const hub = skillsNetwork.querySelector('.skill-network-hub');
+      if (!visualRect.width || !hub) return;
+
+      const hubRect = hub.getBoundingClientRect();
+      svg.setAttribute('viewBox', `0 0 ${visualRect.width} ${visualRect.height}`);
+      svg.replaceChildren();
+
+      skillNodes.forEach((node) => {
+        if (node.closest('li').hidden) return;
+
+        const nodeRect = node.getBoundingClientRect();
+        const connection = document.createElementNS(svgNamespace, 'line');
+        connection.setAttribute('x1', String(hubRect.left + hubRect.width / 2 - visualRect.left));
+        connection.setAttribute('y1', String(hubRect.top + hubRect.height / 2 - visualRect.top));
+        connection.setAttribute('x2', String(nodeRect.left + nodeRect.width / 2 - visualRect.left));
+        connection.setAttribute('y2', String(nodeRect.top + nodeRect.height / 2 - visualRect.top));
+        connection.setAttribute('class', 'skill-network-edge');
+        connection.dataset.skillName = node.dataset.skillName;
+        if (node.getAttribute('aria-pressed') === 'true') {
+          connection.classList.add('is-selected');
+        }
+        svg.append(connection);
+      });
+    }
+
+    function scheduleConnectionUpdate() {
+      window.requestAnimationFrame(drawSkillConnections);
+    }
+
+    categoryButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const category = button.dataset.skillCategory;
+        categoryButtons.forEach((categoryButton) => {
+          const isActive = categoryButton === button;
+          categoryButton.classList.toggle('is-active', isActive);
+          categoryButton.setAttribute('aria-pressed', String(isActive));
         });
-      }
+
+        skillNodes.forEach((node) => {
+          const isVisible = node.dataset.category === category;
+          node.closest('li').hidden = !isVisible;
+          node.setAttribute('aria-pressed', 'false');
+        });
+
+        hubLabel.textContent = button.textContent.trim();
+        scheduleConnectionUpdate();
+      });
     });
-  });
+
+    skillNodes.forEach((node) => {
+      node.addEventListener('click', () => {
+        const isSelected = node.getAttribute('aria-pressed') === 'true';
+        skillNodes.forEach((skillNode) => {
+          skillNode.setAttribute('aria-pressed', String(skillNode === node && !isSelected));
+        });
+        scheduleConnectionUpdate();
+      });
+    });
+
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(scheduleConnectionUpdate).observe(visual);
+    } else {
+      window.addEventListener('resize', scheduleConnectionUpdate);
+    }
+
+    scheduleConnectionUpdate();
+  }
 
   /**
    * Initiate glightbox

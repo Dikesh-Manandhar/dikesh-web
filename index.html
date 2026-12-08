@@ -237,61 +237,64 @@
       </div><!-- End Section Title -->
 
       <div class="container" data-aos="fade-up" data-aos-delay="100">
-
-        <div class="row skills-content skills-animation">
-
-          <div class="col-lg-6">
-
-            <div class="progress">
-              <span class="skill"><span>HTML</span> <i class="val">100%</i></span>
-              <div class="progress-bar-wrap">
-                <div class="progress-bar" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
-              </div>
-            </div><!-- End Skills Item -->
-
-            <div class="progress">
-              <span class="skill"><span>CSS</span> <i class="val">90%</i></span>
-              <div class="progress-bar-wrap">
-                <div class="progress-bar" role="progressbar" aria-valuenow="90" aria-valuemin="0" aria-valuemax="100"></div>
-              </div>
-            </div><!-- End Skills Item -->
-
-            <div class="progress">
-              <span class="skill"><span>JavaScript</span> <i class="val">75%</i></span>
-              <div class="progress-bar-wrap">
-                <div class="progress-bar" role="progressbar" aria-valuenow="75" aria-valuemin="0" aria-valuemax="100"></div>
-              </div>
-            </div><!-- End Skills Item -->
-
+        <div class="skills-network" data-skills-network>
+          <div class="skill-network-categories" aria-label="Technology categories">
+            <button class="skill-category-button is-active" type="button" data-skill-category="languages" aria-pressed="true">Programming Languages</button>
+            <button class="skill-category-button" type="button" data-skill-category="data-science" aria-pressed="false">Data Science &amp; Machine Learning</button>
+            <button class="skill-category-button" type="button" data-skill-category="web" aria-pressed="false">Web Development</button>
+            <button class="skill-category-button" type="button" data-skill-category="tools" aria-pressed="false">Tools &amp; Development</button>
+            <button class="skill-category-button" type="button" data-skill-category="vision" aria-pressed="false">Computer Vision &amp; Other Technologies</button>
           </div>
 
-          <div class="col-lg-6">
+          <div class="skill-network-visual" data-skill-visual>
+            <svg class="skill-network-lines" aria-hidden="true"></svg>
+            <div class="skill-network-hub">
+              <span class="skill-network-hub-dot" aria-hidden="true"></span>
+              <span data-skill-hub-label aria-live="polite">Programming Languages</span>
+              <span class="skill-network-hub-caption">Technology hub</span>
+            </div>
 
-            <div class="progress">
-              <span class="skill"><span>PHP</span> <i class="val">50%</i></span>
-              <div class="progress-bar-wrap">
-                <div class="progress-bar" role="progressbar" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"></div>
-              </div>
-            </div><!-- End Skills Item -->
+            <ul class="skill-network-nodes" aria-label="Technologies in selected category">
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="languages" data-skill-name="Python" aria-pressed="false">Python</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="languages" data-skill-name="C" aria-pressed="false">C</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="languages" data-skill-name="C++" aria-pressed="false">C++</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="languages" data-skill-name="JavaScript" aria-pressed="false">JavaScript</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="languages" data-skill-name="TypeScript" aria-pressed="false">TypeScript</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="languages" data-skill-name="SQL" aria-pressed="false">SQL</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="languages" data-skill-name="Solidity" aria-pressed="false">Solidity</button></li>
 
-            <div class="progress">
-              <span class="skill"><span>Python</span> <i class="val">60%</i></span>
-              <div class="progress-bar-wrap">
-                <div class="progress-bar" role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"></div>
-              </div>
-            </div><!-- End Skills Item -->
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="data-science" data-skill-name="NumPy" aria-pressed="false">NumPy</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="data-science" data-skill-name="Pandas" aria-pressed="false">Pandas</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="data-science" data-skill-name="Scikit-learn" aria-pressed="false">Scikit-learn</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="data-science" data-skill-name="Exploratory Data Analysis" aria-pressed="false">Exploratory Data Analysis</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="data-science" data-skill-name="Data Visualization" aria-pressed="false">Data Visualization</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="data-science" data-skill-name="DBSCAN" aria-pressed="false">DBSCAN</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="data-science" data-skill-name="Jupyter Notebook" aria-pressed="false">Jupyter Notebook</button></li>
 
-            <div class="progress">
-              <span class="skill"><span>Photoshop/Videoediting</span> <i class="val">85%</i></span>
-              <div class="progress-bar-wrap">
-                <div class="progress-bar" role="progressbar" aria-valuenow="85" aria-valuemin="0" aria-valuemax="100"></div>
-              </div>
-            </div><!-- End Skills Item -->
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="web" data-skill-name="HTML5" aria-pressed="false">HTML5</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="web" data-skill-name="CSS3" aria-pressed="false">CSS3</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="web" data-skill-name="React" aria-pressed="false">React</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="web" data-skill-name="Vite" aria-pressed="false">Vite</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="web" data-skill-name="Django" aria-pressed="false">Django</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="web" data-skill-name="PostgreSQL" aria-pressed="false">PostgreSQL</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="web" data-skill-name="Ethers.js" aria-pressed="false">Ethers.js</button></li>
 
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="tools" data-skill-name="Git" aria-pressed="false">Git</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="tools" data-skill-name="GitHub" aria-pressed="false">GitHub</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="tools" data-skill-name="VS Code" aria-pressed="false">VS Code</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="tools" data-skill-name="Linux/Terminal" aria-pressed="false">Linux/Terminal</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="tools" data-skill-name="Foundry" aria-pressed="false">Foundry</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="tools" data-skill-name="Anvil" aria-pressed="false">Anvil</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="tools" data-skill-name="MetaMask" aria-pressed="false">MetaMask</button></li>
+
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="vision" data-skill-name="OpenCV" aria-pressed="false">OpenCV</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="vision" data-skill-name="MediaPipe" aria-pressed="false">MediaPipe</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="vision" data-skill-name="Pygame" aria-pressed="false">Pygame</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="vision" data-skill-name="Tkinter" aria-pressed="false">Tkinter</button></li>
+              <li><button class="skill-network-node" type="button" data-skill-node data-category="vision" data-skill-name="Folium" aria-pressed="false">Folium</button></li>
+            </ul>
           </div>
-
         </div>
-
       </div>
 
     </section><!-- /Skills Section -->

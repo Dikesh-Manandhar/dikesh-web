@@ -675,38 +675,204 @@ section,
 /*--------------------------------------------------------------
 # Skills Section
 --------------------------------------------------------------*/
-.skills .progress {
-  height: 60px;
-  display: block;
-  background: none;
-  border-radius: 0;
+.skills-network {
+  --network-color: var(--accent-color);
 }
 
-.skills .progress .skill {
-  color: var(--heading-color);
-  padding: 0;
-  margin: 0 0 6px 0;
-  text-transform: uppercase;
-  display: block;
+.skill-network-categories {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.skill-category-button {
+  padding: 9px 16px;
+  color: var(--default-color);
+  background-color: var(--surface-color);
+  border: 1px solid color-mix(in srgb, var(--network-color), transparent 78%);
+  border-radius: 50px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.skill-category-button:hover {
+  transform: translateY(-2px);
+  border-color: var(--network-color);
+}
+
+.skill-category-button.is-active {
+  color: var(--contrast-color);
+  background-color: var(--network-color);
+  border-color: var(--network-color);
+}
+
+.skill-category-button:focus-visible,
+.skill-network-node:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--network-color), transparent 35%);
+  outline-offset: 3px;
+}
+
+.skill-network-visual {
+  position: relative;
+  isolation: isolate;
+  min-height: 350px;
+  overflow: hidden;
+  background: var(--surface-color);
+  border: 1px solid color-mix(in srgb, var(--network-color), transparent 84%);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--default-color), transparent 94%);
+}
+
+.skill-network-lines {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.skill-network-edge {
+  stroke: color-mix(in srgb, var(--network-color), transparent 68%);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 7;
+  transition: stroke 0.2s ease, stroke-width 0.2s ease, opacity 0.2s ease;
+}
+
+.skill-network-edge.is-selected {
+  stroke: var(--network-color);
+  stroke-width: 2.5;
+  stroke-dasharray: none;
+}
+
+.skill-network-hub {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  min-width: 190px;
+  min-height: 68px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+  color: var(--contrast-color);
+  background: var(--heading-color);
+  border: 3px solid color-mix(in srgb, var(--network-color), transparent 20%);
+  border-radius: 50px;
+  box-shadow: 0 5px 18px color-mix(in srgb, var(--network-color), transparent 72%);
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.skill-network-hub-dot {
+  position: absolute;
+  top: -4px;
+  right: 12px;
+  width: 10px;
+  height: 10px;
+  background: var(--network-color);
+  border-radius: 50px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--network-color), transparent 82%);
+}
+
+.skill-network-hub [data-skill-hub-label] {
+  font-size: 15px;
   font-weight: 600;
-  font-family: var(--heading-font);
+  line-height: 1.25;
 }
 
-.skills .progress .skill .val {
-  float: right;
-  font-style: normal;
+.skill-network-hub-caption {
+  margin-top: 3px;
+  color: color-mix(in srgb, var(--contrast-color), transparent 28%);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.skills .progress-bar-wrap {
-  background: color-mix(in srgb, var(--default-color), transparent 90%);
-  height: 10px;
+.skill-network-nodes {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 350px;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  gap: 20px 24px;
+  margin: 0;
+  padding: 112px 28px 28px;
+  list-style: none;
 }
 
-.skills .progress-bar {
-  width: 1px;
-  height: 10px;
-  transition: 0.9s;
-  background-color: var(--accent-color);
+.skill-network-nodes li[hidden] {
+  display: none;
+}
+
+.skill-network-node {
+  position: relative;
+  padding: 9px 15px 9px 27px;
+  color: var(--default-color);
+  background: var(--surface-color);
+  border: 1px solid color-mix(in srgb, var(--network-color), transparent 82%);
+  border-radius: 50px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.skill-network-node::before {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 6px;
+  height: 6px;
+  background: var(--network-color);
+  border-radius: 50%;
+  content: "";
+  transform: translateY(-50%);
+}
+
+.skill-network-node:hover,
+.skill-network-node[aria-pressed="true"] {
+  color: var(--network-color);
+  background: var(--surface-color);
+  border-color: var(--network-color);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--network-color), transparent 82%);
+  transform: translateY(-2px);
+}
+
+@media (max-width: 575px) {
+  .skill-network-visual,
+  .skill-network-nodes {
+    min-height: 390px;
+  }
+
+  .skill-network-nodes {
+    gap: 16px 12px;
+    padding: 116px 14px 22px;
+  }
+
+  .skill-network-node {
+    padding-right: 12px;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-category-button,
+  .skill-network-node,
+  .skill-network-edge {
+    transition: none;
+  }
 }
 
 /*--------------------------------------------------------------

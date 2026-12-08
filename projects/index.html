@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Projects by Dikesh Manandhar, including web apps, AI tools, productivity apps, and chess analysis.">
+  <meta name="description" content="A selection of projects by Dikesh Manandhar, including data analysis, computer vision, AI, web, desktop, and blockchain applications.">
   <title>Projects | Dikesh Manandhar</title>
   <link href="../assets/img/favicon.png" rel="icon">
   <link href="https://fonts.googleapis.com" rel="preconnect">
@@ -27,21 +27,51 @@
     .project-card {
       height: 100%;
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
       background: var(--surface-color);
       border: 1px solid color-mix(in srgb, var(--default-color), transparent 88%);
       border-radius: 8px;
       box-shadow: 0 8px 24px color-mix(in srgb, var(--default-color), transparent 92%);
     }
-    .project-card img {
+    .project-card img,
+    .project-card-visual {
       width: 100%;
       height: 210px;
       object-fit: cover;
     }
+    .project-card-visual {
+      display: grid;
+      flex: 0 0 210px;
+      place-items: center;
+      color: var(--accent-color);
+      background: color-mix(in srgb, var(--accent-color), var(--surface-color) 92%);
+    }
+    .project-card-visual i {
+      font-size: 64px;
+    }
     .project-card-body {
       display: flex;
       flex-direction: column;
-      min-height: 205px;
+      flex: 1;
+      min-height: 245px;
       padding: 24px;
+    }
+    .project-card-category {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 10px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .project-card-category span:first-child {
+      color: var(--accent-color);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .project-card-category span:last-child {
+      color: color-mix(in srgb, var(--default-color), transparent 28%);
     }
     .project-card h2 {
       font-size: 21px;
@@ -50,6 +80,28 @@
     .project-card p {
       flex: 1;
       margin-bottom: 22px;
+    }
+    .project-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 0 0 20px;
+      padding: 0;
+      list-style: none;
+    }
+    .project-tags li {
+      padding: 5px 10px;
+      color: var(--accent-color);
+      background: color-mix(in srgb, var(--accent-color), transparent 92%);
+      border-radius: 50px;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .project-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      margin-top: auto;
     }
     .project-link {
       display: inline-flex;
@@ -79,17 +131,85 @@
       <div class="projects-intro">
         <p class="eyebrow text-uppercase">My work</p>
         <h1>Projects</h1>
-        <p>Explore my web applications, AI experiments, productivity tools, and interactive projects. Each project is available to try or inspect through its source code.</p>
+        <p>A selection of things I've built or explored. Each project links to its source code or a working demo when available.</p>
       </div>
 
       <div class="row gy-4">
         <div class="col-lg-4 col-md-6">
           <article class="project-card">
-            <img src="../assets/img/portfolio/Web.png" alt="PoseCoach AI form checker">
+            <div class="project-card-visual" aria-hidden="true"><i class="bi bi-geo-alt"></i></div>
             <div class="project-card-body">
-              <h2>PoseCoach AI</h2>
-              <p>An AI-powered web form checker that uses your camera to guide exercise form and provide real-time feedback.</p>
-              <a class="project-link" href="web-form-checker/">Open project <i class="bi bi-arrow-up-right"></i></a>
+              <div class="project-card-category"><span>01 / ML</span><span>Data science · Geospatial analysis</span></div>
+              <h2>Nepal Road Accident Analysis</h2>
+              <p>Exploring spatial patterns in road-accident data through clustering and map-based visualization.</p>
+              <ul class="project-tags" aria-label="Technologies used">
+                <li>Python</li>
+                <li>DBSCAN</li>
+                <li>Haversine</li>
+                <li>Folium</li>
+              </ul>
+              <div class="project-links">
+                <a class="project-link" href="https://github.com/ronit-739/Traffic-Accident-Pattern-Analysis/blob/main/Final_Submission/Code/Nepal_Road_Accident_Analysis.ipynb" target="_blank" rel="noopener">View notebook <i class="bi bi-box-arrow-up-right"></i></a>
+                <a class="project-link" href="https://github.com/ronit-739/Traffic-Accident-Pattern-Analysis" target="_blank" rel="noopener">GitHub repo <i class="bi bi-github"></i></a>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="col-lg-4 col-md-6">
+          <article class="project-card">
+            <div class="project-card-visual" aria-hidden="true"><i class="bi bi-activity"></i></div>
+            <div class="project-card-body">
+              <div class="project-card-category"><span>02 / CV</span><span>Computer vision</span></div>
+              <h2>Real-Time Exercise Counter</h2>
+              <p>A pose-detection project that tracks body movement and counts exercise repetitions from a camera feed.</p>
+              <ul class="project-tags" aria-label="Technologies used">
+                <li>Python</li>
+                <li>OpenCV</li>
+                <li>MediaPipe</li>
+                <li>Tkinter</li>
+              </ul>
+              <div class="project-links">
+                <a class="project-link" href="web-form-checker/">Try demo <i class="bi bi-arrow-up-right"></i></a>
+                <a class="project-link" href="https://github.com/Dikesh-Manandhar/push-up-counter" target="_blank" rel="noopener">GitHub source <i class="bi bi-github"></i></a>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="col-lg-4 col-md-6">
+          <article class="project-card">
+            <div class="project-card-visual" aria-hidden="true"><i class="bi bi-brush"></i></div>
+            <div class="project-card-body">
+              <div class="project-card-category"><span>03 / APP</span><span>Python · Desktop application</span></div>
+              <h2>Pynter — Drawing Application</h2>
+              <p>A desktop drawing tool with a canvas, drawing tools, color selection, and undo/redo functionality.</p>
+              <ul class="project-tags" aria-label="Technologies used">
+                <li>Python</li>
+                <li>Pygame</li>
+              </ul>
+              <div class="project-links">
+                <a class="project-link" href="https://github.com/Dikesh-Manandhar/Py_nter" target="_blank" rel="noopener">GitHub source <i class="bi bi-github"></i></a>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="col-lg-4 col-md-6">
+          <article class="project-card">
+            <img src="../assets/img/portfolio/medicare.png" alt="Medicare AI platform">
+            <div class="project-card-body">
+              <div class="project-card-category"><span>04 / AI</span><span>AI · Web application</span></div>
+              <h2>Medicare AI</h2>
+              <p>An AI-focused clinical platform for documentation automation and patient insights.</p>
+              <ul class="project-tags" aria-label="Project areas">
+                <li>AI</li>
+                <li>Web application</li>
+              </ul>
+              <div class="project-links">
+                <a class="project-link" href="https://github.com/Dikesh-Manandhar/medicare" target="_blank" rel="noopener">GitHub source <i class="bi bi-github"></i></a>
+                <a class="project-link" href="https://medicare-pi-inky.vercel.app" target="_blank" rel="noopener">Live demo <i class="bi bi-box-arrow-up-right"></i></a>
+              </div>
             </div>
           </article>
         </div>
@@ -98,9 +218,38 @@
           <article class="project-card">
             <img src="../assets/img/portfolio/chess-review-cover.png?v=20261015" alt="Pawn Review chess analysis interface">
             <div class="project-card-body">
+              <div class="project-card-category"><span>05 / WEB</span><span>Web application</span></div>
               <h2>Pawn Review</h2>
-              <p>A browser-based chess game reviewer using Stockfish to analyze PGN games, opening theory, accuracy, and move quality.</p>
-              <a class="project-link" href="chess-game-review/">Open project <i class="bi bi-arrow-up-right"></i></a>
+              <p>A browser-based chess analysis project powered by Stockfish.</p>
+              <ul class="project-tags" aria-label="Technologies used">
+                <li>JavaScript</li>
+                <li>Stockfish</li>
+                <li>Web</li>
+              </ul>
+              <div class="project-links">
+                <a class="project-link" href="chess-game-review/">Try demo <i class="bi bi-arrow-up-right"></i></a>
+                <a class="project-link" href="https://github.com/Dikesh-Manandhar/dikesh-web/tree/main/projects/chess-game-review" target="_blank" rel="noopener">GitHub source <i class="bi bi-github"></i></a>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="col-lg-4 col-md-6">
+          <article class="project-card">
+            <div class="project-card-visual" aria-hidden="true"><i class="bi bi-diagram-3"></i></div>
+            <div class="project-card-body">
+              <div class="project-card-category"><span>06 / WEB3</span><span>Blockchain · Decentralized application</span></div>
+              <h2>Decentralized Voting DApp</h2>
+              <p>A collaborative blockchain voting application exploring smart contracts and a web-based interface.</p>
+              <ul class="project-tags" aria-label="Technologies used">
+                <li>Solidity</li>
+                <li>Foundry</li>
+                <li>React</li>
+                <li>Ethers.js</li>
+              </ul>
+              <div class="project-links">
+                <a class="project-link" href="https://github.com/Dikesh-Manandhar/Blockchain" target="_blank" rel="noopener">GitHub source <i class="bi bi-github"></i></a>
+              </div>
             </div>
           </article>
         </div>
@@ -112,17 +261,6 @@
               <h2>Habit Tracker App</h2>
               <p>Track daily habits, build streaks, and monitor progress with a focused productivity experience.</p>
               <a class="project-link" href="https://dikesh-web-sigma.vercel.app/index.html" target="_blank" rel="noopener">Try it live <i class="bi bi-box-arrow-up-right"></i></a>
-            </div>
-          </article>
-        </div>
-
-        <div class="col-lg-4 col-md-6">
-          <article class="project-card">
-            <img src="../assets/img/portfolio/medicare.png" alt="Medicare AI platform">
-            <div class="project-card-body">
-              <h2>Medicare AI</h2>
-              <p>An AI-powered clinical platform for automated documentation and real-time patient insights.</p>
-              <a class="project-link" href="https://medicare-pi-inky.vercel.app" target="_blank" rel="noopener">View live project <i class="bi bi-box-arrow-up-right"></i></a>
             </div>
           </article>
         </div>
