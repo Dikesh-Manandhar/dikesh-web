@@ -986,6 +986,22 @@ section,
   transition: 0.3s;
 }
 
+.portfolio .portfolio-placeholder {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  place-items: center;
+  color: var(--accent-color);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent-color), white 88%), var(--surface-color));
+  border-radius: 8px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+  transition: transform 0.3s;
+}
+
+.portfolio .portfolio-placeholder i {
+  font-size: 72px;
+}
+
 .portfolio .portfolio-content .portfolio-info {
   opacity: 0;
   position: absolute;
@@ -1045,6 +1061,10 @@ section,
 
 .portfolio .portfolio-content:hover img {
   transform: scale(1.1);
+}
+
+.portfolio .portfolio-content:hover .portfolio-placeholder {
+  transform: scale(1.05);
 }
 
 /*--------------------------------------------------------------
