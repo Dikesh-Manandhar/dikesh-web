@@ -128,7 +128,11 @@
                 <p>Login to track your habits</p>
             </div>
 
-            <div id="errorMessage" class="error-message"></div>
+            <div id="errorMessage" class="error-message" role="alert"></div>
+            <div id="googleSignIn" hidden>
+                <div id="googleButton"></div>
+                <span role="status"></span>
+            </div>
 
             <form id="loginForm">
                 <div class="form-group">
@@ -161,6 +165,8 @@
         </div>
     </div>
 
+    <script src="config.js"></script>
+    <script defer src="google-sign-in.js"></script>
     <script>
         const updateThemeToggle = (isDark) => {
             const icon = document.getElementById('darkModeIcon');
@@ -202,20 +208,6 @@
             }
         })();
 
-        // Get API URL - works in both local and production environments
-        const getApiUrl = () => {
-            const protocol = window.location.protocol;
-            const hostname = window.location.hostname;
-            
-            if (hostname === 'localhost' || hostname === '127.0.0.1') {
-                return 'http://localhost:3000/api';
-            }
-            
-            const port = window.location.port ? `:${window.location.port}` : '';
-            return `${protocol}//${hostname}${port}/api`.replace(/:$/, '');
-        };
-
-        const API_URL = getApiUrl();
         const loginForm = document.getElementById('loginForm');
         const errorMessage = document.getElementById('errorMessage');
         const loginButton = document.getElementById('loginButton');

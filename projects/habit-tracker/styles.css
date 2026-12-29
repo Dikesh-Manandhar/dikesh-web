@@ -1,3 +1,17 @@
+#googleSignIn {
+    margin-bottom: 20px;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+#googleButton {
+    min-height: 44px;
+}
+
+.auth-card #errorMessage {
+    color: #991b1b;
+}
+
 :root {
     --primary-color: #38bdf8;
     --primary-dark: #0ea5e9;

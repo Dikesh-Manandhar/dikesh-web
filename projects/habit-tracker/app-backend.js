@@ -1,11 +1,4 @@
 // Habit Tracker App with Backend Integration & Guest Mode
-// Dynamic API URL detection
-const API_URL = (() => {
-    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-        return 'http://localhost:3000/api';
-    }
-    return `${window.location.protocol}//${window.location.hostname}${window.location.port ? ':' + window.location.port : ''}/api`;
-})();
 
 // Detect guest mode
 const IS_GUEST = new URLSearchParams(window.location.search).get('guest') === 'true';

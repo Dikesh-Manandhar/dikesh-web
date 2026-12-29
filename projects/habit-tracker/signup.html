@@ -141,7 +141,11 @@
                 <p>Create your account</p>
             </div>
 
-            <div id="errorMessage" class="error-message"></div>
+            <div id="errorMessage" class="error-message" role="alert"></div>
+            <div id="googleSignIn" hidden>
+                <div id="googleButton"></div>
+                <span role="status"></span>
+            </div>
             <div id="successMessage" class="success-message"></div>
 
             <form id="signupForm">
@@ -181,6 +185,8 @@
         </div>
     </div>
 
+    <script src="config.js"></script>
+    <script defer src="google-sign-in.js"></script>
     <script>
         const updateThemeToggle = (isDark) => {
             const icon = document.getElementById('darkModeIcon');
@@ -222,20 +228,6 @@
             }
         })();
 
-        // Get API URL - works in both local and production environments
-        const getApiUrl = () => {
-            const protocol = window.location.protocol;
-            const hostname = window.location.hostname;
-            
-            if (hostname === 'localhost' || hostname === '127.0.0.1') {
-                return 'http://localhost:3000/api';
-            }
-            
-            const port = window.location.port ? `:${window.location.port}` : '';
-            return `${protocol}//${hostname}${port}/api`.replace(/:$/, '');
-        };
-
-        const API_URL = getApiUrl();
         const signupForm = document.getElementById('signupForm');
         const errorMessage = document.getElementById('errorMessage');
         const successMessage = document.getElementById('successMessage');

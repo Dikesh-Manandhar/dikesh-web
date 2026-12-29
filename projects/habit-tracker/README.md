@@ -23,67 +23,69 @@ A full-stack habit tracking application with user authentication and PostgreSQL 
 
 ## Getting Started
 
-### Prerequisites
+### Neon database and Vercel API for the portfolio
 
-- Node.js 16+ and npm
-- PostgreSQL 12+ (local or cloud-hosted)
-- A `.env` file with your configuration (copy from `.env.example`)
+1. Create a fresh PostgreSQL project at [Neon](https://console.neon.tech/).
+   Under **Connect**, enable connection pooling and copy the full connection string,
+   including the SSL options. Existing MongoDB accounts and history are not imported.
+2. Import this repository in Vercel. Set **Root Directory** to `projects/habit-tracker`,
+   **Framework Preset** to **Other**, and leave the output directory at its default.
+3. Set these production environment variables in Vercel before deploying:
+   - `DATABASE_URL`: the pooled Neon connection string.
+   - `JWT_SECRET`: a new random value generated locally with
+     `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+   - `ALLOWED_ORIGINS`: `https://dikeshmanandhar.com.np,https://www.dikeshmanandhar.com.np`
+     (origins only, no trailing slash or path).
+   - `COOKIE_SECURE`: `true`.
+4. Set the Vercel **Build Command** to `npm run db:init` and deploy. This creates
+   missing tables and indexes without clearing data. Use a separate database and
+   secret for preview deployments, or disable previews.
+5. Copy the stable production URL, not a preview URL. In [config.js](./config.js)
+   set `PRODUCTION_API_URL` to `https://YOUR-PROJECT.vercel.app/api` using the actual
+   hostname. Only this public URL belongs in browser code. Publish the updated
+   portfolio. A blank value targets the frontend's own origin, which only works
+   when that origin also serves the API.
+6. Open the portfolio tracker, sign up for a new account, create a habit, then
+   sign out and sign back in to check persistence.
 
-### Database Setup
+### Optional Google sign-in
 
-1. Create a PostgreSQL database:
-   ```sql
-   CREATE DATABASE habit_tracker;
-   ```
+1. In [Google Auth Platform](https://console.cloud.google.com/auth/clients),
+   configure Branding and Audience. For an external app in testing, add your
+   Google account as a test user. Create a **Web application** OAuth client.
+2. Under **Authorized JavaScript origins**, add `https://dikeshmanandhar.com.np`
+   and each other origin that actually serves the login and signup pages, such
+   as `http://localhost:3000` for development. Do not include a path or trailing
+   slash. The separate API host is not a frontend origin. This popup flow needs
+   neither a redirect URI nor a client secret.
+3. Set `GOOGLE_CLIENT_ID` to the web client ID in Vercel and redeploy with
+   `npm run db:init` as the build command. For local testing set it in `.env`
+   and repeat the database setup below. Leave it blank to hide the buttons.
+4. Choose **Continue with Google** on Login or Sign Up. Sign out, then use
+   the same Google account again to check that your habits reappear.
 
-2. Copy `.env.example` to `.env` and update your database connection:
-   ```bash
-   cp .env.example .env
-   # Edit .env and update DATABASE_URL with your PostgreSQL credentials
-   ```
+The API verifies the Google ID token and identifies accounts by Google's subject
+identifier, not by email. A matching email never links two accounts. Use the
+original sign-in method instead. The schema requires case-insensitive email
+uniqueness; if an older database contains case-only duplicates, resolve them
+before migrating. The setup script does not merge accounts.
 
-3. Initialize the database schema:
-   ```bash
-   node scripts/init-db.js
-   ```
+### Local development
 
-### Installation
+Use Node.js 22+ and a separate development database. From the repository root:
 
-1. Navigate to the habit tracker directory:
-   ```bash
-   cd /workspaces/dikesh-web/projects/habit-tracker
-   ```
-
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-
-### Running the Application
-
-**Development (with .env file):**
 ```bash
-node server-postgres.js
-```
-
-**Production:**
-```bash
-NODE_ENV=production \
-JWT_SECRET="your-strong-secret-key-here" \
-DATABASE_URL="postgresql://user:password@prod-host:5432/habit_tracker" \
-ALLOWED_ORIGINS="https://yourdomain.com" \
-COOKIE_SECURE=true \
-node server-postgres.js
-```
-
-Or with nodemon for development:
-```bash
+cd projects/habit-tracker
+npm ci
+cp .env.example .env
+# Fill in DATABASE_URL and a fresh JWT_SECRET in .env. Never commit it.
+node --env-file=.env scripts/init-db.js
 npm run dev
 ```
 
-Access the app:
-- Local: http://localhost:3000/login.html
-- Portfolio: http://localhost:8000/projects/habit-tracker/login.html
+Open http://localhost:3000/login.html or use the portfolio at
+http://localhost:8000/projects/habit-tracker/login.html. `npm start` expects
+environment variables to be supplied by the host.
 
 ### Usage
 
@@ -98,6 +100,8 @@ Access the app:
 ### Authentication
 - `POST /api/register` - Create new user account
 - `POST /api/login` - Login user
+- `GET /api/auth/google` - Get the public Google client ID or `null`
+- `POST /api/auth/google` - Verify a Google credential and start an app session
 - `POST /api/logout` - Logout user
 - `GET /api/user` - Get current user info
 
@@ -107,12 +111,17 @@ Access the app:
 - `DELETE /api/habits/:id` - Delete a habit
 - `POST /api/habits/:id/toggle` - Toggle habit completion for a date
 
+### To-dos
+- `GET /api/todos` and `POST /api/todos` - List or create personal tasks
+- `PUT /api/todos/:id` and `DELETE /api/todos/:id` - Change completion or remove a task
+
 ## Database
 
 All data is stored in PostgreSQL with connection pooling:
-- **Users table**: username, email, hashed password
+- **Users table**: username, email, hashed password or Google subject ID
 - **Habits table**: habit name, user reference, creation date
 - **Completions table**: tracks daily habit completions by date
+- **Todos table**: task text, completion status and user reference
 
 Foreign keys ensure referential integrity; cascading deletes remove habits when a user is deleted.
 
@@ -127,7 +136,7 @@ Foreign keys ensure referential integrity; cascading deletes remove habits when 
 
 **Security features**:
 - Passwords are hashed with bcryptjs (10 salt rounds)
-- JWT sessions stored in HTTP-only, SameSite-protected cookies
+- The portfolio sends a bearer token from browser storage; the API also sets an HTTP-only cookie.
 - Auth endpoints rate-limited (20 requests / 15 minutes)
 - CORS restricted to allowed origins
 - Prepared statements prevent SQL injection

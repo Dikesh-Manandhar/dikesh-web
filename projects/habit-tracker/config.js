@@ -1,7 +1,4 @@
-/**
- * Configuration file for API URL
- * This file handles environment-specific API URLs
- */
+const PRODUCTION_API_URL = '';
 
 const getApiUrl = () => {
     // Check if running in browser environment
@@ -16,24 +13,12 @@ const getApiUrl = () => {
         return VITE_API_URL;
     }
 
-    // 2. Check browser's sessionStorage/localStorage (can be set by user)
-    const storedApiUrl = sessionStorage.getItem('API_URL') || localStorage.getItem('API_URL');
-    if (storedApiUrl) {
-        return storedApiUrl;
-    }
-
-    // 3. Auto-detect based on current location
-    const protocol = window.location.protocol; // 'https:' or 'http:'
-    const hostname = window.location.hostname; // 'localhost', 'dikeshmanandhar.com.np', etc.
-    
-    // Development environment detection
+    const { hostname, origin } = window.location;
     if (hostname === 'localhost' || hostname === '127.0.0.1') {
         return `http://${hostname}:3000/api`;
     }
 
-    // 4. Production: Use same protocol and domain, with /api path
-    const port = window.location.port ? `:${window.location.port}` : '';
-    return `${protocol}//${hostname}${port}/api`;
+    return PRODUCTION_API_URL || `${origin}/api`;
 };
 
 const API_URL = getApiUrl();
