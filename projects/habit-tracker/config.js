@@ -1,4 +1,4 @@
-const PRODUCTION_API_URL = '';
+const PRODUCTION_API_URL = 'https://dikesh-web-saff.vercel.app/api';
 
 const getApiUrl = () => {
     // Check if running in browser environment

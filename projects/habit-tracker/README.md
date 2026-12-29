@@ -37,8 +37,14 @@ A full-stack habit tracking application with user authentication and PostgreSQL 
    - `ALLOWED_ORIGINS`: `https://dikeshmanandhar.com.np,https://www.dikeshmanandhar.com.np`
      (origins only, no trailing slash or path).
    - `COOKIE_SECURE`: `true`.
-4. Set the Vercel **Build Command** to `npm run db:init` and deploy. This creates
-   missing tables and indexes without clearing data. Use a separate database and
+4. Set the Vercel **Output Directory** to `public` and use this **Build Command**:
+
+   ```sh
+   npm run db:init && mkdir -p public && cp index.html login.html signup.html tracker.html styles.css config.js google-sign-in.js app-backend.js public/
+   ```
+
+   This creates missing tables and indexes without clearing data and publishes
+   only the frontend assets as static files. Use a separate database and
    secret for preview deployments, or disable previews.
 5. Copy the stable production URL, not a preview URL. In [config.js](./config.js)
    set `PRODUCTION_API_URL` to `https://YOUR-PROJECT.vercel.app/api` using the actual
@@ -59,7 +65,7 @@ A full-stack habit tracking application with user authentication and PostgreSQL 
    slash. The separate API host is not a frontend origin. This popup flow needs
    neither a redirect URI nor a client secret.
 3. Set `GOOGLE_CLIENT_ID` to the web client ID in Vercel and redeploy with
-   `npm run db:init` as the build command. For local testing set it in `.env`
+   the build command above. For local testing set it in `.env`
    and repeat the database setup below. Leave it blank to hide the buttons.
 4. Choose **Continue with Google** on Login or Sign Up. Sign out, then use
    the same Google account again to check that your habits reappear.
