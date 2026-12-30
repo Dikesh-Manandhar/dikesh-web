@@ -2,7 +2,7 @@
 window.FormwiseVoice = (function () {
   "use strict";
 
-  const VERSION = "1"; // Change this whenever tools/make_voice.py is run again.
+  const VERSION = "2"; // Change this whenever tools/make_voice.py is run again.
   const REPEAT_AFTER = 8000;
   const STORAGE_KEY = "formwiseVoice";
 
