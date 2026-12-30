@@ -103,85 +103,239 @@
   new PureCounter();
 
   /**
-   * Interactive skills network
+   * Skills sphere: skill tiles on a globe that spins, can be dragged,
+   * and turns to face whichever category is chosen
    */
-  const skillsNetwork = document.querySelector('[data-skills-network]');
-  if (skillsNetwork) {
-    const visual = skillsNetwork.querySelector('[data-skill-visual]');
-    const svg = skillsNetwork.querySelector('.skill-network-lines');
-    const hubLabel = skillsNetwork.querySelector('[data-skill-hub-label]');
-    const categoryButtons = skillsNetwork.querySelectorAll('[data-skill-category]');
-    const skillNodes = skillsNetwork.querySelectorAll('[data-skill-node]');
-    const svgNamespace = 'http://www.w3.org/2000/svg';
+  const skillsSphere = document.querySelector('[data-skills-sphere]');
+  if (skillsSphere) {
+    const view = skillsSphere.querySelector('.skills-sphere-view');
+    const stage = skillsSphere.querySelector('[data-skill-stage]');
+    const scene = skillsSphere.querySelector('[data-skill-scene]');
+    const groups = Array.from(scene.querySelectorAll('[data-category]'));
+    const tiles = Array.from(scene.querySelectorAll('li'));
+    const categoryButtons = Array.from(skillsSphere.querySelectorAll('[data-skill-category]'));
+    const controls = skillsSphere.querySelector('[data-skill-controls]');
+    const spinButton = skillsSphere.querySelector('[data-skill-spin]');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    function drawSkillConnections() {
-      const visualRect = visual.getBoundingClientRect();
-      const hub = skillsNetwork.querySelector('.skill-network-hub');
-      if (!visualRect.width || !hub) return;
+    const ROW_LATITUDES = [57, 38, 19, 0, -19, -38, -57];
+    const MAX_TILE_WIDTH = 0.6; // as a share of the radius
+    const SPIN_SPEED = 6; // degrees per second
+    const REST_TILT = -3;
+    const MAX_TILT = 35;
+    const TURN_TIME = 900;
+    const toRadians = Math.PI / 180;
 
-      const hubRect = hub.getBoundingClientRect();
-      svg.setAttribute('viewBox', `0 0 ${visualRect.width} ${visualRect.height}`);
-      svg.replaceChildren();
+    let radius = 250;
+    let yaw = 0;
+    let tilt = REST_TILT;
+    let velocity = 0;
+    let turn = null;
+    let drag = null;
+    let wantsSpin = !reduceMotion;
+    let spinning = wantsSpin;
+    let hovering = false;
+    let visible = false;
+    let frameRequest = null;
+    let lastFrame = 0;
 
-      skillNodes.forEach((node) => {
-        if (node.closest('li').hidden) return;
-
-        const nodeRect = node.getBoundingClientRect();
-        const connection = document.createElementNS(svgNamespace, 'line');
-        connection.setAttribute('x1', String(hubRect.left + hubRect.width / 2 - visualRect.left));
-        connection.setAttribute('y1', String(hubRect.top + hubRect.height / 2 - visualRect.top));
-        connection.setAttribute('x2', String(nodeRect.left + nodeRect.width / 2 - visualRect.left));
-        connection.setAttribute('y2', String(nodeRect.top + nodeRect.height / 2 - visualRect.top));
-        connection.setAttribute('class', 'skill-network-edge');
-        connection.dataset.skillName = node.dataset.skillName;
-        if (node.getAttribute('aria-pressed') === 'true') {
-          connection.classList.add('is-selected');
-        }
-        svg.append(connection);
-      });
+    // Rows nearer the poles are shorter, so they get fewer tiles.
+    function tilesPerRow(total) {
+      const lengths = ROW_LATITUDES.map((latitude) => Math.cos(latitude * toRadians));
+      const fullLength = lengths.reduce((sum, length) => sum + length, 0);
+      const shares = lengths.map((length) => total * length / fullLength);
+      const counts = shares.map(Math.floor);
+      const rowsByRemainder = shares.map((share, row) => row).sort((a, b) => shares[b] % 1 - shares[a] % 1);
+      let placed = counts.reduce((sum, count) => sum + count, 0);
+      for (let i = 0; placed < total; i++, placed++) {
+        counts[rowsByRemainder[i % counts.length]] += 1;
+      }
+      return counts;
     }
 
-    function scheduleConnectionUpdate() {
-      window.requestAnimationFrame(drawSkillConnections);
+    const counts = tilesPerRow(tiles.length);
+    const slots = [];
+    counts.forEach((count, row) => {
+      for (let i = 0; i < count; i++) {
+        // Alternate rows are offset so the tiles interlock like bricks.
+        slots.push({ latitude: ROW_LATITUDES[row], longitude: (i + row % 2 / 2) * 360 / count });
+      }
+    });
+    // Tiles are in category order in the page, so this gives each category its own side of the sphere.
+    slots.sort((a, b) => a.longitude - b.longitude);
+
+    const tightestSpacing = Math.min(...counts.map((count, row) => (
+      count ? 2 * Math.PI * Math.cos(ROW_LATITUDES[row] * toRadians) / count : Infinity
+    )));
+    scene.style.setProperty('--tile-width', Math.min(MAX_TILE_WIDTH, tightestSpacing * 0.88).toFixed(3));
+
+    const categoryLongitude = {};
+    groups.forEach((group) => {
+      let x = 0;
+      let z = 0;
+      group.querySelectorAll('li').forEach((tile) => {
+        const { latitude, longitude } = slots[tiles.indexOf(tile)];
+        tile.style.transform = `rotateY(${longitude}deg) rotateX(${latitude}deg) translateZ(var(--r))`;
+        x += Math.sin(longitude * toRadians);
+        z += Math.cos(longitude * toRadians);
+      });
+      // The average direction of a category's tiles is the side of the sphere to face.
+      categoryLongitude[group.dataset.category] = Math.atan2(x, z) / toRadians;
+    });
+
+    categoryButtons.forEach((button) => {
+      const group = groups.find((item) => item.dataset.category === button.dataset.skillCategory);
+      button.querySelector('[data-skill-count]').textContent = (group || scene).querySelectorAll('li').length;
+      // Angled tiles are hard to read, so each category also lists its skills as text.
+      const names = button.querySelector('[data-skill-names]');
+      if (names) {
+        names.textContent = Array.from(group.querySelectorAll('.skill-tile'), (tile) => tile.textContent).join(', ');
+      }
+    });
+
+    function resize() {
+      radius = Math.max(170, Math.min(view.clientWidth * 0.58, 310));
+      stage.style.setProperty('--r', `${radius}px`);
+    }
+
+    function render() {
+      // Pushing the sphere back by its radius keeps the nearest tile at its true size, so its text stays sharp.
+      scene.style.transform = `translateZ(calc(var(--r) * -1)) rotateX(${tilt.toFixed(2)}deg) rotateY(${yaw.toFixed(2)}deg)`;
+    }
+
+    function isMoving() {
+      return visible && (turn || drag || Math.abs(velocity) > 2 || (spinning && !hovering));
+    }
+
+    function frame(now) {
+      const elapsed = Math.min((now - lastFrame) / 1000, 0.05);
+      lastFrame = now;
+
+      if (turn) {
+        const progress = Math.min(Math.max((now - turn.start) / TURN_TIME, 0), 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        yaw = turn.fromYaw + turn.byYaw * eased;
+        tilt = turn.fromTilt + turn.byTilt * eased;
+        if (progress === 1) turn = null;
+      } else if (!drag) {
+        if (Math.abs(velocity) > 2) {
+          yaw += velocity * elapsed;
+          velocity *= Math.pow(0.04, elapsed); // coast to a stop after a flick
+        } else if (spinning && !hovering) {
+          yaw += SPIN_SPEED * elapsed;
+        }
+      }
+
+      render();
+      frameRequest = isMoving() ? window.requestAnimationFrame(frame) : null;
+    }
+
+    function wake() {
+      if (frameRequest === null && isMoving()) {
+        lastFrame = performance.now();
+        frameRequest = window.requestAnimationFrame(frame);
+      }
+    }
+
+    function setSpinning(on) {
+      spinning = on;
+      spinButton.textContent = on ? 'Pause rotation' : 'Start rotation';
+      wake();
+    }
+
+    function turnTo(targetYaw) {
+      const byYaw = ((targetYaw - yaw) % 360 + 540) % 360 - 180; // the shorter way round
+      velocity = 0;
+      if (reduceMotion) {
+        yaw += byYaw;
+        tilt = REST_TILT;
+        render();
+        return;
+      }
+      turn = { start: performance.now(), fromYaw: yaw, byYaw, fromTilt: tilt, byTilt: REST_TILT - tilt };
+      wake();
+    }
+
+    function selectCategory(category) {
+      categoryButtons.forEach((button) => {
+        const isActive = button.dataset.skillCategory === category;
+        button.classList.toggle('is-active', isActive);
+        button.setAttribute('aria-pressed', String(isActive));
+      });
+      groups.forEach((group) => group.classList.toggle('is-active', group.dataset.category === category));
+      scene.classList.toggle('has-active', category !== 'all');
+
+      if (category === 'all') {
+        setSpinning(wantsSpin);
+      } else {
+        setSpinning(false);
+        turnTo(-categoryLongitude[category]);
+      }
     }
 
     categoryButtons.forEach((button) => {
-      button.addEventListener('click', () => {
-        const category = button.dataset.skillCategory;
-        categoryButtons.forEach((categoryButton) => {
-          const isActive = categoryButton === button;
-          categoryButton.classList.toggle('is-active', isActive);
-          categoryButton.setAttribute('aria-pressed', String(isActive));
-        });
-
-        skillNodes.forEach((node) => {
-          const isVisible = node.dataset.category === category;
-          node.closest('li').hidden = !isVisible;
-          node.setAttribute('aria-pressed', 'false');
-        });
-
-        hubLabel.textContent = button.textContent.trim();
-        scheduleConnectionUpdate();
-      });
+      button.addEventListener('click', () => selectCategory(button.dataset.skillCategory));
     });
 
-    skillNodes.forEach((node) => {
-      node.addEventListener('click', () => {
-        const isSelected = node.getAttribute('aria-pressed') === 'true';
-        skillNodes.forEach((skillNode) => {
-          skillNode.setAttribute('aria-pressed', String(skillNode === node && !isSelected));
-        });
-        scheduleConnectionUpdate();
-      });
+    spinButton.addEventListener('click', () => {
+      wantsSpin = !spinning;
+      setSpinning(wantsSpin);
     });
 
-    if ('ResizeObserver' in window) {
-      new ResizeObserver(scheduleConnectionUpdate).observe(visual);
-    } else {
-      window.addEventListener('resize', scheduleConnectionUpdate);
+    stage.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      drag = { x: event.clientX, y: event.clientY, time: event.timeStamp };
+      turn = null;
+      velocity = 0;
+      stage.setPointerCapture(event.pointerId);
+      stage.classList.add('is-dragging');
+      wake();
+    });
+
+    stage.addEventListener('pointermove', (event) => {
+      if (!drag) return;
+      const degreesPerPixel = 1 / (radius * toRadians); // the surface follows the pointer
+      const turned = (event.clientX - drag.x) * degreesPerPixel;
+      const seconds = Math.max((event.timeStamp - drag.time) / 1000, 0.001);
+      yaw += turned;
+      tilt = Math.max(-MAX_TILT, Math.min(tilt - (event.clientY - drag.y) * degreesPerPixel, MAX_TILT));
+      velocity = Math.max(-720, Math.min(0.6 * velocity + 0.4 * turned / seconds, 720));
+      drag = { x: event.clientX, y: event.clientY, time: event.timeStamp };
+    });
+
+    function endDrag(event) {
+      if (!drag) return;
+      const heldStill = event.timeStamp - drag.time > 80;
+      if (heldStill || reduceMotion) velocity = 0;
+      drag = null;
+      stage.classList.remove('is-dragging');
+      wake();
     }
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
 
-    scheduleConnectionUpdate();
+    // Hold still under the mouse so the tiles can be read.
+    stage.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'mouse') hovering = true;
+    });
+    stage.addEventListener('pointerleave', () => {
+      hovering = false;
+      wake();
+    });
+
+    new ResizeObserver(resize).observe(view);
+    new IntersectionObserver((entries) => {
+      visible = entries[entries.length - 1].isIntersecting;
+      wake();
+    }).observe(stage);
+
+    resize();
+    render();
+    stage.classList.add('is-ready');
+    controls.hidden = false;
+    skillsSphere.querySelector('[data-skill-menu]').hidden = false;
+    scene.setAttribute('aria-hidden', 'true'); // the menu now carries the same names for screen readers
+    setSpinning(spinning);
   }
 
   /**

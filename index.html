@@ -44,7 +44,7 @@
   <link href="assets/vendor/swiper/swiper-bundle.min.css" rel="stylesheet">
 
   <!-- Main CSS File -->
-  <link href="assets/css/main.css" rel="stylesheet">
+  <link href="assets/css/main.css?v=24821816" rel="stylesheet">
 
   <script type="application/ld+json">
 {
@@ -232,68 +232,101 @@
       <!-- Section Title -->
       <div class="container section-title" data-aos="fade-up">
         <h2>Skills</h2>
-        <p>A growing set of skills in programming, web development, and problem-solving—refined through practice and curiosity.</p>
+        <p>A growing set of skills in programming, web development, and problem-solving, refined through practice and curiosity.</p>
 
       </div><!-- End Section Title -->
 
       <div class="container" data-aos="fade-up" data-aos-delay="100">
-        <div class="skills-network" data-skills-network>
-          <div class="skill-network-categories" aria-label="Technology categories">
-            <button class="skill-category-button is-active" type="button" data-skill-category="languages" aria-pressed="true">Programming Languages</button>
-            <button class="skill-category-button" type="button" data-skill-category="data-science" aria-pressed="false">Data Science &amp; Machine Learning</button>
-            <button class="skill-category-button" type="button" data-skill-category="web" aria-pressed="false">Web Development</button>
-            <button class="skill-category-button" type="button" data-skill-category="tools" aria-pressed="false">Tools &amp; Development</button>
-            <button class="skill-category-button" type="button" data-skill-category="vision" aria-pressed="false">Computer Vision &amp; Other Technologies</button>
-          </div>
-
-          <div class="skill-network-visual" data-skill-visual>
-            <svg class="skill-network-lines" aria-hidden="true"></svg>
-            <div class="skill-network-hub">
-              <span class="skill-network-hub-dot" aria-hidden="true"></span>
-              <span data-skill-hub-label aria-live="polite">Programming Languages</span>
-              <span class="skill-network-hub-caption">Technology hub</span>
+        <div class="skills-sphere" data-skills-sphere>
+          <div class="skills-sphere-view">
+            <div class="skills-sphere-stage" data-skill-stage>
+              <div class="skills-sphere-scene" data-skill-scene>
+                <ul class="skills-sphere-group" data-category="languages" aria-label="Programming Languages">
+                  <li><span class="skill-tile">Python</span></li>
+                  <li><span class="skill-tile">C</span></li>
+                  <li><span class="skill-tile">C++</span></li>
+                  <li><span class="skill-tile">JavaScript</span></li>
+                  <li><span class="skill-tile">TypeScript</span></li>
+                  <li><span class="skill-tile">SQL</span></li>
+                  <li><span class="skill-tile">Solidity</span></li>
+                  <li><span class="skill-tile">PHP</span></li>
+                  <li><span class="skill-tile">MATLAB</span></li>
+                  <li><span class="skill-tile">Assembly (8085/<wbr>8086)</span></li>
+                </ul>
+                <ul class="skills-sphere-group" data-category="data-science" aria-label="Data Science &amp; Machine Learning">
+                  <li><span class="skill-tile">NumPy</span></li>
+                  <li><span class="skill-tile">Pandas</span></li>
+                  <li><span class="skill-tile">Scikit-learn</span></li>
+                  <li><span class="skill-tile">Matplotlib</span></li>
+                  <li><span class="skill-tile">Seaborn</span></li>
+                  <li><span class="skill-tile">TensorFlow</span></li>
+                  <li><span class="skill-tile">PyTorch</span></li>
+                  <li><span class="skill-tile">Exploratory Data Analysis</span></li>
+                  <li><span class="skill-tile">Data Visualization</span></li>
+                  <li><span class="skill-tile">DBSCAN</span></li>
+                  <li><span class="skill-tile">Jupyter Notebook</span></li>
+                  <li><span class="skill-tile">Google Colab</span></li>
+                </ul>
+                <ul class="skills-sphere-group" data-category="web" aria-label="Web Frontend">
+                  <li><span class="skill-tile">HTML5</span></li>
+                  <li><span class="skill-tile">CSS3</span></li>
+                  <li><span class="skill-tile">React</span></li>
+                  <li><span class="skill-tile">Next.js</span></li>
+                  <li><span class="skill-tile">Vite</span></li>
+                  <li><span class="skill-tile">Bootstrap</span></li>
+                  <li><span class="skill-tile">Tailwind CSS</span></li>
+                  <li><span class="skill-tile">Ethers.js</span></li>
+                </ul>
+                <ul class="skills-sphere-group" data-category="backend" aria-label="Backend &amp; Databases">
+                  <li><span class="skill-tile">Node.js</span></li>
+                  <li><span class="skill-tile">Express</span></li>
+                  <li><span class="skill-tile">Django</span></li>
+                  <li><span class="skill-tile">Flask</span></li>
+                  <li><span class="skill-tile">REST APIs</span></li>
+                  <li><span class="skill-tile">PostgreSQL</span></li>
+                  <li><span class="skill-tile">MySQL</span></li>
+                  <li><span class="skill-tile">MongoDB</span></li>
+                </ul>
+                <ul class="skills-sphere-group" data-category="tools" aria-label="Tools &amp; Development">
+                  <li><span class="skill-tile">Git</span></li>
+                  <li><span class="skill-tile">GitHub</span></li>
+                  <li><span class="skill-tile">VS Code</span></li>
+                  <li><span class="skill-tile">Linux/<wbr>Terminal</span></li>
+                  <li><span class="skill-tile">Docker</span></li>
+                  <li><span class="skill-tile">Postman</span></li>
+                  <li><span class="skill-tile">Vercel</span></li>
+                  <li><span class="skill-tile">Figma</span></li>
+                  <li><span class="skill-tile">Canva</span></li>
+                  <li><span class="skill-tile">Foundry</span></li>
+                  <li><span class="skill-tile">Anvil</span></li>
+                  <li><span class="skill-tile">MetaMask</span></li>
+                </ul>
+                <ul class="skills-sphere-group" data-category="vision" aria-label="Computer Vision &amp; Other Technologies">
+                  <li><span class="skill-tile">OpenCV</span></li>
+                  <li><span class="skill-tile">MediaPipe</span></li>
+                  <li><span class="skill-tile">Pygame</span></li>
+                  <li><span class="skill-tile">Tkinter</span></li>
+                  <li><span class="skill-tile">Folium</span></li>
+                  <li><span class="skill-tile">Stockfish</span></li>
+                  <li><span class="skill-tile">Arduino</span></li>
+                </ul>
+              </div>
             </div>
-
-            <ul class="skill-network-nodes" aria-label="Technologies in selected category">
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="languages" data-skill-name="Python" aria-pressed="false">Python</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="languages" data-skill-name="C" aria-pressed="false">C</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="languages" data-skill-name="C++" aria-pressed="false">C++</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="languages" data-skill-name="JavaScript" aria-pressed="false">JavaScript</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="languages" data-skill-name="TypeScript" aria-pressed="false">TypeScript</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="languages" data-skill-name="SQL" aria-pressed="false">SQL</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="languages" data-skill-name="Solidity" aria-pressed="false">Solidity</button></li>
-
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="data-science" data-skill-name="NumPy" aria-pressed="false">NumPy</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="data-science" data-skill-name="Pandas" aria-pressed="false">Pandas</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="data-science" data-skill-name="Scikit-learn" aria-pressed="false">Scikit-learn</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="data-science" data-skill-name="Exploratory Data Analysis" aria-pressed="false">Exploratory Data Analysis</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="data-science" data-skill-name="Data Visualization" aria-pressed="false">Data Visualization</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="data-science" data-skill-name="DBSCAN" aria-pressed="false">DBSCAN</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="data-science" data-skill-name="Jupyter Notebook" aria-pressed="false">Jupyter Notebook</button></li>
-
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="web" data-skill-name="HTML5" aria-pressed="false">HTML5</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="web" data-skill-name="CSS3" aria-pressed="false">CSS3</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="web" data-skill-name="React" aria-pressed="false">React</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="web" data-skill-name="Vite" aria-pressed="false">Vite</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="web" data-skill-name="Django" aria-pressed="false">Django</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="web" data-skill-name="PostgreSQL" aria-pressed="false">PostgreSQL</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="web" data-skill-name="Ethers.js" aria-pressed="false">Ethers.js</button></li>
-
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="tools" data-skill-name="Git" aria-pressed="false">Git</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="tools" data-skill-name="GitHub" aria-pressed="false">GitHub</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="tools" data-skill-name="VS Code" aria-pressed="false">VS Code</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="tools" data-skill-name="Linux/Terminal" aria-pressed="false">Linux/Terminal</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="tools" data-skill-name="Foundry" aria-pressed="false">Foundry</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="tools" data-skill-name="Anvil" aria-pressed="false">Anvil</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="tools" data-skill-name="MetaMask" aria-pressed="false">MetaMask</button></li>
-
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="vision" data-skill-name="OpenCV" aria-pressed="false">OpenCV</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="vision" data-skill-name="MediaPipe" aria-pressed="false">MediaPipe</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="vision" data-skill-name="Pygame" aria-pressed="false">Pygame</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="vision" data-skill-name="Tkinter" aria-pressed="false">Tkinter</button></li>
-              <li><button class="skill-network-node" type="button" data-skill-node data-category="vision" data-skill-name="Folium" aria-pressed="false">Folium</button></li>
-            </ul>
+            <div class="skills-sphere-controls" data-skill-controls hidden>
+              <p>Drag to spin</p>
+              <button class="skills-sphere-spin" type="button" data-skill-spin>Pause rotation</button>
+            </div>
           </div>
+
+          <ul class="skills-sphere-menu" aria-label="Skill categories" data-skill-menu hidden>
+            <li><button class="skills-sphere-category is-active" type="button" data-skill-category="all" aria-pressed="true"><span>All skills</span><span class="skills-sphere-count" data-skill-count></span></button></li>
+            <li><button class="skills-sphere-category" type="button" data-skill-category="languages" aria-pressed="false"><span>Programming Languages</span><span class="skills-sphere-count" data-skill-count></span><span class="skills-sphere-names" data-skill-names></span></button></li>
+            <li><button class="skills-sphere-category" type="button" data-skill-category="data-science" aria-pressed="false"><span>Data Science &amp; Machine Learning</span><span class="skills-sphere-count" data-skill-count></span><span class="skills-sphere-names" data-skill-names></span></button></li>
+            <li><button class="skills-sphere-category" type="button" data-skill-category="web" aria-pressed="false"><span>Web Frontend</span><span class="skills-sphere-count" data-skill-count></span><span class="skills-sphere-names" data-skill-names></span></button></li>
+            <li><button class="skills-sphere-category" type="button" data-skill-category="backend" aria-pressed="false"><span>Backend &amp; Databases</span><span class="skills-sphere-count" data-skill-count></span><span class="skills-sphere-names" data-skill-names></span></button></li>
+            <li><button class="skills-sphere-category" type="button" data-skill-category="tools" aria-pressed="false"><span>Tools &amp; Development</span><span class="skills-sphere-count" data-skill-count></span><span class="skills-sphere-names" data-skill-names></span></button></li>
+            <li><button class="skills-sphere-category" type="button" data-skill-category="vision" aria-pressed="false"><span>Computer Vision &amp; Other Technologies</span><span class="skills-sphere-count" data-skill-count></span><span class="skills-sphere-names" data-skill-names></span></button></li>
+          </ul>
         </div>
       </div>
 
@@ -1044,7 +1077,7 @@
   <script src="assets/vendor/swiper/swiper-bundle.min.js"></script>
 
   <!-- Main JS File -->
-  <script src="assets/js/main.js"></script>
+  <script src="assets/js/main.js?v=734eb070"></script>
 <script>
 // Force HTTPS in production to avoid insecure warnings in in-app browsers
 if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {

@@ -675,202 +675,243 @@ section,
 /*--------------------------------------------------------------
 # Skills Section
 --------------------------------------------------------------*/
-.skills-network {
-  --network-color: var(--accent-color);
+.skills-sphere {
+  --muted-color: color-mix(in srgb, var(--default-color), var(--surface-color) 30%);
+  --rule-color: color-mix(in srgb, var(--heading-color), transparent 88%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 32px 48px;
 }
 
-.skill-network-categories {
+/* Plain lists first. main.js adds .is-ready once it has placed the tiles on the sphere. */
+.skills-sphere-group {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-bottom: 24px;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
 }
 
-.skill-category-button {
-  padding: 9px 16px;
-  color: var(--default-color);
-  background-color: var(--surface-color);
-  border: 1px solid color-mix(in srgb, var(--network-color), transparent 78%);
+.skills-sphere-group li {
+  background: color-mix(in srgb, var(--heading-color), var(--background-color) 92%);
+  border-radius: 8px;
+}
+
+.skill-tile {
+  display: block;
+  padding: 8px 14px;
+  color: var(--heading-color);
+  background: var(--surface-color);
+  border: 1px solid var(--rule-color);
+  border-radius: inherit;
+  font-family: var(--heading-font);
+  font-weight: 700;
+  font-variant-numeric: lining-nums;
+  line-height: 1.1;
+  transition: color 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+}
+
+/* --r is the sphere radius in pixels, set by main.js from the available width. */
+.skills-sphere-stage.is-ready {
+  position: relative;
+  height: calc(var(--r) * 1.66);
+  perspective: calc(var(--r) * 3);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.skills-sphere-stage.is-dragging {
+  cursor: grabbing;
+}
+
+/* Fades the tiles turning away at the sides into the page, so the middle of the sphere reads as nearest.
+   The fade is taller than the sphere so the top and bottom rows stay readable. */
+.skills-sphere-stage.is-ready::after {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse calc(var(--r) * 0.88) calc(var(--r) * 1.3) at center, transparent 58%, color-mix(in srgb, var(--background-color), transparent 25%) 100%);
+  content: "";
+  pointer-events: none;
+}
+
+.is-ready .skills-sphere-scene,
+.is-ready .skills-sphere-group {
+  position: absolute;
+  inset: 0;
+  display: block;
+  margin: 0;
+  transform-style: preserve-3d;
+}
+
+.is-ready .skills-sphere-scene {
+  will-change: transform;
+}
+
+.is-ready .skills-sphere-group li {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--r) * var(--tile-width));
+  height: calc(var(--r) * 0.28);
+  margin: calc(var(--r) * -0.14) 0 0 calc(var(--r) * var(--tile-width) / -2);
+  border-radius: calc(var(--r) * 0.04);
+  transform-style: preserve-3d;
+}
+
+/* The name only shows from outside the sphere, so tiles on the far side read as blank. */
+.is-ready .skill-tile {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 calc(var(--r) * 0.025);
+  font-size: clamp(11px, calc(var(--r) * 0.054), 17px);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  transform: translateZ(1px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.skills-sphere-scene.has-active .skill-tile {
+  color: var(--muted-color);
+}
+
+.skills-sphere-scene .skills-sphere-group.is-active .skill-tile {
+  color: var(--heading-color);
+  background: var(--accent-color);
+  border-color: var(--accent-color);
+}
+
+.skills-sphere-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 4px;
+}
+
+.skills-sphere-controls p {
+  margin: 0;
+  color: var(--muted-color);
+  font-size: 14px;
+}
+
+.skills-sphere-spin {
+  min-height: 44px;
+  padding: 0 18px;
+  color: var(--heading-color);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--heading-color), transparent 55%);
   border-radius: 50px;
   font: inherit;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.skill-category-button:hover {
-  transform: translateY(-2px);
-  border-color: var(--network-color);
-}
-
-.skill-category-button.is-active {
-  color: var(--contrast-color);
-  background-color: var(--network-color);
-  border-color: var(--network-color);
-}
-
-.skill-category-button:focus-visible,
-.skill-network-node:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--network-color), transparent 35%);
-  outline-offset: 3px;
-}
-
-.skill-network-visual {
-  position: relative;
-  isolation: isolate;
-  min-height: 350px;
-  overflow: hidden;
+.skills-sphere-spin:hover {
   background: var(--surface-color);
-  border: 1px solid color-mix(in srgb, var(--network-color), transparent 84%);
-  border-radius: 10px;
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--default-color), transparent 94%);
+  border-color: var(--heading-color);
 }
 
-.skill-network-lines {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
+.skills-sphere-spin:active {
+  background: color-mix(in srgb, var(--heading-color), var(--surface-color) 90%);
 }
 
-.skill-network-edge {
-  stroke: color-mix(in srgb, var(--network-color), transparent 68%);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 7;
-  transition: stroke 0.2s ease, stroke-width 0.2s ease, opacity 0.2s ease;
-}
-
-.skill-network-edge.is-selected {
-  stroke: var(--network-color);
-  stroke-width: 2.5;
-  stroke-dasharray: none;
-}
-
-.skill-network-hub {
-  position: absolute;
-  top: 26px;
-  left: 50%;
-  z-index: 1;
-  display: flex;
-  min-width: 190px;
-  min-height: 68px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 18px;
-  color: var(--contrast-color);
-  background: var(--heading-color);
-  border: 3px solid color-mix(in srgb, var(--network-color), transparent 20%);
-  border-radius: 50px;
-  box-shadow: 0 5px 18px color-mix(in srgb, var(--network-color), transparent 72%);
-  text-align: center;
-  transform: translateX(-50%);
-}
-
-.skill-network-hub-dot {
-  position: absolute;
-  top: -4px;
-  right: 12px;
-  width: 10px;
-  height: 10px;
-  background: var(--network-color);
-  border-radius: 50px;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--network-color), transparent 82%);
-}
-
-.skill-network-hub [data-skill-hub-label] {
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.skill-network-hub-caption {
-  margin-top: 3px;
-  color: color-mix(in srgb, var(--contrast-color), transparent 28%);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.skill-network-nodes {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  min-height: 350px;
-  flex-wrap: wrap;
-  align-content: center;
-  align-items: center;
-  justify-content: center;
-  gap: 20px 24px;
+.skills-sphere-menu {
   margin: 0;
-  padding: 112px 28px 28px;
+  padding: 0;
+  border-bottom: 1px solid var(--rule-color);
   list-style: none;
 }
 
-.skill-network-nodes li[hidden] {
-  display: none;
+.skills-sphere-menu li {
+  border-top: 1px solid var(--rule-color);
 }
 
-.skill-network-node {
-  position: relative;
-  padding: 9px 15px 9px 27px;
-  color: var(--default-color);
-  background: var(--surface-color);
-  border: 1px solid color-mix(in srgb, var(--network-color), transparent 82%);
-  border-radius: 50px;
-  font: inherit;
-  font-size: 14px;
+.skills-sphere-category {
+  display: grid;
+  width: 100%;
+  min-height: 52px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 14px 16px;
+  color: var(--heading-color);
+  background: transparent;
+  border: 0;
+  font-family: var(--heading-font);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
   cursor: pointer;
-  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease;
 }
 
-.skill-network-node::before {
-  position: absolute;
-  top: 50%;
-  left: 12px;
-  width: 6px;
-  height: 6px;
-  background: var(--network-color);
-  border-radius: 50%;
-  content: "";
-  transform: translateY(-50%);
-}
-
-.skill-network-node:hover,
-.skill-network-node[aria-pressed="true"] {
-  color: var(--network-color);
+.skills-sphere-category:hover {
   background: var(--surface-color);
-  border-color: var(--network-color);
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--network-color), transparent 82%);
-  transform: translateY(-2px);
 }
 
-@media (max-width: 575px) {
-  .skill-network-visual,
-  .skill-network-nodes {
-    min-height: 390px;
-  }
+.skills-sphere-category:active {
+  background: color-mix(in srgb, var(--heading-color), var(--surface-color) 90%);
+}
 
-  .skill-network-nodes {
-    gap: 16px 12px;
-    padding: 116px 14px 22px;
-  }
+.skills-sphere-category.is-active {
+  color: var(--contrast-color);
+  background: var(--heading-color);
+}
 
-  .skill-network-node {
-    padding-right: 12px;
-    font-size: 13px;
+.skills-sphere-count {
+  color: var(--muted-color);
+  font-family: var(--default-font);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.skills-sphere-category.is-active .skills-sphere-count {
+  color: var(--accent-color);
+}
+
+.skills-sphere-names {
+  grid-column: 1 / -1;
+  color: var(--muted-color);
+  font-family: var(--default-font);
+  font-size: 15px;
+  font-weight: 400;
+  font-variant-numeric: lining-nums;
+  line-height: 1.5;
+}
+
+.skills-sphere-category.is-active .skills-sphere-names {
+  color: color-mix(in srgb, var(--contrast-color), transparent 20%);
+}
+
+.skills-sphere-category:focus-visible,
+.skills-sphere-spin:focus-visible {
+  outline: 3px solid var(--heading-color);
+  outline-offset: 2px;
+}
+
+@media (max-width: 991px) {
+  .skills-sphere {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skill-category-button,
-  .skill-network-node,
-  .skill-network-edge {
+  .skill-tile,
+  .skills-sphere-spin,
+  .skills-sphere-category {
     transition: none;
   }
 }
