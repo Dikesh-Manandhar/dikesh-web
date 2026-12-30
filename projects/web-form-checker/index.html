@@ -1,277 +1,189 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PoseCoach AI | Pro Form Guide</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --primary: #4ade80;
-            --primary-hover: #22c55e;
-            --bg-dark: #0f172a;
-            --bg-overlay: rgba(30, 41, 59, 0.7);
-            --text-main: #f8fafc;
-            --text-dim: #94a3b8;
-            --danger: #ef4444;
-            --accent: #facc15;
-        }
-
-        body, html {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            font-family: 'Inter', sans-serif;
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            overflow: hidden;
-        }
-
-        .fullscreen-container {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background: #000;
-        }
-
-        #webcam, #output_canvas {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transform: scaleX(-1);
-        }
-
-        #output_canvas {
-            z-index: 1;
-            pointer-events: none;
-        }
-
-        .overlay {
-            position: absolute;
-            z-index: 10;
-            pointer-events: none;
-        }
-
-        .overlay * {
-            pointer-events: auto;
-        }
-
-        .top-left { top: 2rem; left: 2rem; }
-        .top-right { top: 2rem; right: 2rem; display: flex; flex-direction: column; gap: 1rem; align-items: flex-end; }
-        .bottom-right { bottom: 2rem; right: 2rem; text-align: right; }
-        .bottom-left { bottom: 2rem; left: 2rem; max-width: 400px; }
-
-        .header h1 {
-            margin: 0;
-            font-size: 1.5rem;
-            font-weight: 800;
-            letter-spacing: -0.025em;
-            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
-        }
-
-        .control-panel {
-            background: var(--bg-overlay);
-            backdrop-filter: blur(12px);
-            padding: 1.25rem;
-            border-radius: 20px;
-            border: 1px solid rgba(255,255,255,0.1);
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-            width: 220px;
-        }
-
-        select {
-            width: 100%;
-            padding: 0.5rem;
-            background: var(--bg-dark);
-            color: white;
-            border: 1px solid rgba(255,255,255,0.2);
-            border-radius: 8px;
-            font-family: inherit;
-            outline: none;
-        }
-
-        .btn {
-            padding: 0.6rem;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            border: none;
-            transition: all 0.2s ease;
-            font-family: inherit;
-            text-align: center;
-        }
-
-        .btn-primary { background-color: var(--primary); color: var(--bg-dark); }
-        .btn-danger { background-color: transparent; color: var(--danger); border: 1px solid var(--danger); }
-        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-        .stat-group { display: flex; flex-direction: column; align-items: flex-end; gap: 0; }
-        .stat-value { font-size: 5rem; font-weight: 800; color: var(--primary); line-height: 1; text-shadow: 0 4px 20px rgba(0,0,0,0.5); }
-        .stat-label { color: var(--text-dim); font-weight: 600; text-transform: uppercase; font-size: 0.875rem; letter-spacing: 0.1em; }
-
-        .feedback-box {
-            background: rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(8px);
-            padding: 1rem 1.5rem;
-            border-radius: 16px;
-            border-left: 6px solid var(--accent);
-            color: var(--accent);
-            font-size: 1.1rem;
-            font-weight: 500;
-            transition: all 0.3s ease;
-        }
-
-        /* Range Bar */
-        .progress-container {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            height: 12px;
-            background: rgba(255,255,255,0.1);
-            z-index: 5;
-        }
-        #progress-bar {
-            width: 0%;
-            height: 100%;
-            background: var(--primary);
-            box-shadow: 0 0 20px var(--primary);
-            transition: width 0.1s ease;
-        }
-
-        /* Guide Overlay */
-        .guide-overlay {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.4);
-            z-index: 20;
-            display: none;
-            justify-content: center;
-            align-items: center;
-            flex-direction: column;
-            gap: 2rem;
-            pointer-events: none;
-        }
-        .guide-card {
-            background: var(--bg-card);
-            background: var(--bg-overlay);
-            backdrop-filter: blur(16px);
-            padding: 2rem;
-            border-radius: 32px;
-            border: 2px solid var(--primary);
-            text-align: center;
-            max-width: 500px;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-        }
-        .guide-card h2 { margin: 0 0 1rem 0; color: var(--primary); }
-        .guide-card p { color: var(--text-main); line-height: 1.6; margin-bottom: 1.5rem; }
-        .guide-img {
-            width: 200px;
-            height: 200px;
-            margin: 0 auto 1.5rem auto;
-            background: #334155;
-            border-radius: 20px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 3rem;
-        }
-
-        .loading-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: var(--bg-dark);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            z-index: 100;
-            gap: 1rem;
-        }
-        .spinner {
-            width: 40px;
-            height: 40px;
-            border: 4px solid rgba(255,255,255,0.1);
-            border-left-color: var(--primary);
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin { to { transform: rotate(360deg); } }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Formwise counts your push-ups, squats and pull-ups through your camera, in the browser.">
+  <title>Formwise: rep counter for push-ups, squats and pull-ups</title>
+  <link rel="preload" href="assets/sofia-sans-extra-condensed-900.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/hero-poster.webp" as="image" fetchpriority="high">
+  <link rel="stylesheet" href="styles.css?v=7cc875d6">
 </head>
 <body>
-    <div id="loading" class="loading-overlay">
-        <div class="spinner"></div>
-        <div id="loading-text">Initializing AI Engine...</div>
+  <div id="welcome" class="intro">
+    <header class="intro-bar">
+      <a class="wordmark" href="#welcome">Formwise</a>
+      <nav aria-label="Page">
+        <a href="#movements">Movements</a>
+        <a href="#setup">Camera setup</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-media">
+          <video id="hero-video" width="1200" height="864" muted loop playsinline preload="auto" poster="assets/hero-poster.webp" aria-label="A man doing a push-up while Formwise tracks his arm, back and leg">
+            <source src="assets/hero-pushup.mp4" type="video/mp4">
+          </video>
+          <canvas id="hero-track" width="1200" height="864" aria-hidden="true"></canvas>
+          <button id="hero-toggle" class="hero-toggle" type="button">Play video</button>
+        </div>
+
+        <div class="hero-copy">
+          <h1 id="hero-title">Make <span>it</span> <span>count.</span></h1>
+          <div class="hero-action">
+            <p>Prop up your phone and train. Formwise watches through the camera and counts every full <span class="nowrap">push-up</span>, squat and <span class="nowrap">pull-up</span> out loud.</p>
+            <button id="enter-app" class="button button-primary button-large" type="button">Start a set</button>
+            <p class="hero-privacy">Video is processed on your device. Nothing is recorded or uploaded.</p>
+          </div>
+        </div>
+
+        <dl class="hero-readout" aria-hidden="true">
+          <div><dt>Elbow</dt><dd id="hero-angle">167°</dd></div>
+          <div><dt>Reps</dt><dd id="hero-reps">0</dd></div>
+        </dl>
+      </section>
+
+      <section id="movements" class="movements" aria-labelledby="movements-title">
+        <h2 id="movements-title">What are you training?</h2>
+        <ul>
+          <li>
+            <button class="movement" type="button" data-exercise="pushups">
+              <span class="movement-name">Push-ups</span>
+              <span class="movement-note">Phone on the floor, side on</span>
+              <img src="assets/pushup.webp" width="900" height="600" alt="" loading="lazy">
+            </button>
+          </li>
+          <li>
+            <button class="movement" type="button" data-exercise="squats">
+              <span class="movement-name">Squats</span>
+              <span class="movement-note">Phone at hip height, side on</span>
+              <img src="assets/squat-barbell.webp" width="1020" height="768" alt="" loading="lazy">
+            </button>
+          </li>
+          <li>
+            <button class="movement" type="button" data-exercise="pullups">
+              <span class="movement-name">Pull-ups</span>
+              <span class="movement-note">Phone far enough back to see your hips</span>
+              <img src="assets/pullup-bar.webp" width="768" height="512" alt="" loading="lazy">
+            </button>
+          </li>
+        </ul>
+      </section>
+
+      <section id="setup" class="setup" aria-labelledby="setup-title">
+        <h2 id="setup-title">Half reps don’t count.</h2>
+        <div class="setup-detail">
+          <table>
+            <thead>
+              <tr><th scope="col">Movement</th><th scope="col">Keep in frame</th><th scope="col">One rep is</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Push-up</th>
+                <td data-label="Keep in frame">One whole arm and your hips</td>
+                <td data-label="One rep is">Hold the top for a second so it learns your reach. Then all the way down, and arms straight again.</td>
+              </tr>
+              <tr>
+                <th scope="row">Squat</th>
+                <td data-label="Keep in frame">Hip, knee and ankle</td>
+                <td data-label="One rep is">Stand tall, sit until your knees are well bent, stand tall again.</td>
+              </tr>
+              <tr>
+                <th scope="row">Pull-up</th>
+                <td data-label="Keep in frame">Hands, shoulders and hips</td>
+                <td data-label="One rep is">Dead hang, pull until your shoulders rise, back to a dead hang.</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>If a joint slips out of frame, counting pauses until it’s back. Formwise is a rep counter, not medical advice.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="intro-footer">
+      <p>Built by <a href="https://dikeshmanandhar.com.np/">Dikesh Manandhar</a></p>
+      <p>Push-up footage: U.S. Army. Push-up photo: Spc. Jet Cortez. Both are public domain, and their use does not imply endorsement by the U.S. Department of Defense. Voice: Kokoro, an open-source AI voice.</p>
+    </footer>
+  </div>
+
+  <main id="app" class="app-shell" hidden>
+    <header class="app-header">
+      <a class="wordmark" href="#welcome" data-home>Formwise</a>
+      <div class="header-actions">
+        <span class="session-chip"><i id="session-indicator"></i><span id="session-label">SETUP</span></span>
+        <button id="how-it-works" class="text-button" type="button">Camera setup</button>
+      </div>
+    </header>
+
+    <div class="workout-layout">
+      <section class="camera-column">
+        <div class="camera-heading">
+          <h1 id="active-title">Push-up counter</h1>
+          <div id="view-pill" class="view-pill">Camera off</div>
+        </div>
+        <div id="camera-frame" class="camera-frame">
+          <video id="webcam" autoplay playsinline muted aria-hidden="true"></video>
+          <canvas id="output_canvas" aria-label="Live camera preview with pose tracking"></canvas>
+          <div id="camera-placeholder" class="camera-placeholder">
+            <strong>Camera’s off</strong>
+            <span>Pick a movement, then start the session.</span>
+          </div>
+          <div class="camera-overlay-top"><span class="camera-state"><i id="camera-dot"></i><span id="camera-status">CAMERA OFF</span></span><span id="camera-view-label">MIRROR VIEW</span></div>
+        </div>
+        <div class="feedback-row">
+          <p id="feedback" class="feedback" role="status" aria-live="polite">Prop up your phone, get in position, then start the session.</p>
+          <button id="voice-toggle" class="voice-toggle is-on" type="button">Voice on</button>
+        </div>
+        <p class="camera-footnote">Video stays on this device and is not saved.</p>
+      </section>
+
+      <aside class="workout-sidebar" aria-label="Workout controls">
+        <div class="stats-card">
+          <div class="stats-main"><div class="rep-count" id="count-value">0</div><div class="rep-unit">Full reps</div></div>
+          <div class="range-heading"><span>Range of motion</span><strong id="range-value">--</strong></div>
+          <div class="range-track"><div id="progress-bar"></div></div>
+          <p id="phase-label" class="phase-label">Ready to begin</p>
+        </div>
+
+        <div class="session-controls">
+          <button id="start-button" class="button button-primary button-start" type="button">Start session</button>
+          <button id="stop-button" class="button button-secondary" type="button" disabled>Stop</button>
+        </div>
+
+        <div class="fields">
+          <div>
+            <label class="field-label" for="exercise-select">Exercise</label>
+            <select id="exercise-select" class="select-control">
+              <option value="pushups">Push-ups</option>
+              <option value="squats">Squats</option>
+              <option value="pullups">Pull-ups</option>
+            </select>
+          </div>
+          <div id="view-control" class="view-control">
+            <label class="field-label" for="view-select">Camera angle</label>
+            <select id="view-select" class="select-control">
+              <option value="auto">Auto detect</option>
+              <option value="side">Side view</option>
+              <option value="front">Front view</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="guide-card">
+          <div id="guide-art" class="guide-art" aria-hidden="true"></div>
+          <div class="guide-content"><h2 id="guide-title">Push-up position</h2><p id="guide-copy"></p></div>
+        </div>
+      </aside>
     </div>
+  </main>
 
-    <div class="fullscreen-container">
-        <video id="webcam" autoplay playsinline></video>
-        <canvas id="output_canvas"></canvas>
-
-        <div class="progress-container">
-            <div id="progress-bar"></div>
-        </div>
-
-        <!-- Guide Overlay -->
-        <div id="guide-overlay" class="guide-overlay">
-            <div class="guide-card">
-                <div id="guide-icon" class="guide-img">🧘</div>
-                <h2 id="guide-title">Position Yourself</h2>
-                <p id="guide-text">Please step back and ensure your full body is visible to the camera.</p>
-            </div>
-        </div>
-
-        <div class="overlay top-left">
-            <div class="header">
-                <h1>PoseCoach <span style="color: var(--primary)">AI</span></h1>
-            </div>
-        </div>
-
-        <div class="overlay top-right">
-            <div class="control-panel">
-                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
-                    <label style="font-size: 0.75rem; color: var(--text-dim); font-weight: 600;">EXERCISE</label>
-                    <select id="exercise_select">
-                        <option value="Pushups">Pushups</option>
-                        <option value="Squats">Squats</option>
-                        <option value="Pullups">Pullups</option>
-                    </select>
-                </div>
-                <button id="start_btn" class="btn btn-primary">Start Session</button>
-                <button id="stop_btn" class="btn btn-danger">Stop</button>
-            </div>
-        </div>
-
-        <div class="overlay bottom-right">
-            <div class="stat-group">
-                <span id="count_val" class="stat-value">0</span>
-                <span class="stat-label">Reps</span>
-                <span id="range_val" style="color: var(--text-dim); font-weight: 600; margin-top: 0.5rem;">0% Range</span>
-            </div>
-        </div>
-
-        <div class="overlay bottom-left">
-            <div id="feedback" class="feedback-box">Ready to track your session!</div>
-        </div>
-    </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils"></script>
-    <script src="script.js"></script>
+  <script src="intro.js?v=a98d0bc9"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils"></script>
+  <script src="voice.js?v=9dd0e951"></script>
+  <script src="script.js?v=e4377a65"></script>
 </body>
 </html>
