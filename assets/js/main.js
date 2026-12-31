@@ -186,11 +186,6 @@
     categoryButtons.forEach((button) => {
       const group = groups.find((item) => item.dataset.category === button.dataset.skillCategory);
       button.querySelector('[data-skill-count]').textContent = (group || scene).querySelectorAll('li').length;
-      // Angled tiles are hard to read, so each category also lists its skills as text.
-      const names = button.querySelector('[data-skill-names]');
-      if (names) {
-        names.textContent = Array.from(group.querySelectorAll('.skill-tile'), (tile) => tile.textContent).join(', ');
-      }
     });
 
     function resize() {
@@ -334,7 +329,6 @@
     stage.classList.add('is-ready');
     controls.hidden = false;
     skillsSphere.querySelector('[data-skill-menu]').hidden = false;
-    scene.setAttribute('aria-hidden', 'true'); // the menu now carries the same names for screen readers
     setSpinning(spinning);
   }
 
