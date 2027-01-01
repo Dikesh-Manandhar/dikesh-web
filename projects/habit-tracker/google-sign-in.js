@@ -7,6 +7,7 @@
     const status = container.querySelector('[role="status"]');
     const error = document.getElementById('errorMessage');
     const submit = document.querySelector('.auth-button');
+    let signingIn = false;
 
     function showError(message) {
         error.textContent = message;
@@ -14,7 +15,8 @@
     }
 
     async function signIn({ credential }) {
-        if (submit.disabled) return;
+        if (signingIn) return;
+        signingIn = true;
         submit.disabled = true;
         button.hidden = true;
         status.textContent = 'Signing in with Google...';
@@ -24,7 +26,8 @@
                 method: 'POST',
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ credential })
+                body: JSON.stringify({ credential }),
+                signal: AbortSignal.timeout(20000)
             });
             const data = await response.json();
             if (response.ok && data.token && data.user) {
@@ -37,6 +40,7 @@
         } catch {
             showError('Could not finish Google sign-in. Check your connection and try again.');
         }
+        signingIn = false;
         submit.disabled = false;
         button.hidden = false;
         status.textContent = '';
@@ -58,12 +62,21 @@
             script.onerror = reject;
             document.head.appendChild(script);
         });
-        google.accounts.id.initialize({ client_id: clientId, callback: signIn });
+        google.accounts.id.initialize({
+            client_id: clientId,
+            callback: signIn,
+            use_fedcm_for_button: true
+        });
         google.accounts.id.renderButton(button, {
             type: 'standard',
             text: 'continue_with',
             size: 'large',
-            width: Math.min(400, button.clientWidth)
+            width: Math.min(400, button.clientWidth),
+            click_listener: () => {
+                if (signingIn) return;
+                error.classList.remove('show');
+                status.textContent = 'Complete Google sign-in in your browser. If nothing opens, allow popups for this site, then try again.';
+            }
         });
         status.textContent = '';
     } catch {

@@ -61,7 +61,8 @@ A full-stack habit tracking application with user authentication and PostgreSQL 
    Google account as a test user. Create a **Web application** OAuth client.
 2. Under **Authorized JavaScript origins**, add `https://dikeshmanandhar.com.np`
    and each other origin that actually serves the login and signup pages, such
-   as `http://localhost:3000` for development. Do not include a path or trailing
+   as `https://dikesh-web-sigma.vercel.app` for the hosted login page and
+   `http://localhost:3000` for development. Do not include a path or trailing
    slash. The separate API host is not a frontend origin. This popup flow needs
    neither a redirect URI nor a client secret.
 3. Set `GOOGLE_CLIENT_ID` to the web client ID in Vercel and redeploy with
@@ -77,6 +78,15 @@ account. This keeps the existing account and its data; it does not replace its
 password. The schema requires case-insensitive email uniqueness; if an older
 database contains case-only duplicates, resolve them before migrating. The
 setup script does not merge accounts.
+
+The Google button uses browser-mediated FedCM sign-in in supported Chrome
+versions, instead of relying on a popup. Other browsers may still use a popup.
+If a popup-based sign-in opens nothing, allow popups for the login page's
+origin in your browser. Verify that this exact origin is in
+the OAuth client's **Authorized JavaScript origins**, and in the API's
+`ALLOWED_ORIGINS`. These are separate settings. The button displays guidance
+when clicked, and an API request that does not complete times out after
+20 seconds so it can be retried.
 
 ### Local development
 
