@@ -70,11 +70,13 @@ A full-stack habit tracking application with user authentication and PostgreSQL 
 4. Choose **Continue with Google** on Login or Sign Up. Sign out, then use
    the same Google account again to check that your habits reappear.
 
-The API verifies the Google ID token and identifies accounts by Google's subject
-identifier, not by email. A matching email never links two accounts. Use the
-original sign-in method instead. The schema requires case-insensitive email
-uniqueness; if an older database contains case-only duplicates, resolve them
-before migrating. The setup script does not merge accounts.
+The API verifies the Google ID token and identifies linked accounts by Google's
+subject identifier. A verified Google email can link to an existing account
+with the same email when it is not already linked to a different Google
+account. This keeps the existing account and its data; it does not replace its
+password. The schema requires case-insensitive email uniqueness; if an older
+database contains case-only duplicates, resolve them before migrating. The
+setup script does not merge accounts.
 
 ### Local development
 

@@ -136,9 +136,30 @@ app.post('/api/auth/google', authLimiter, async (req, res) => {
          ON CONFLICT DO NOTHING RETURNING id, username, email`,
         [username, profile.email, profile.sub]
       );
-      user = result.rows[0] || (await findAccount()).rows[0];
+      user = result.rows[0];
       if (!user) {
-        return res.status(409).json({ error: 'This email already has an account. Sign in using your original method.' });
+        const { rows: [existingUser] } = await pool.query(
+          'SELECT id, username, email, google_sub FROM users WHERE lower(email) = lower($1)',
+          [profile.email]
+        );
+        if (existingUser && (!existingUser.google_sub || existingUser.google_sub === profile.sub)) {
+          if (existingUser.google_sub === profile.sub) {
+            user = existingUser;
+          } else {
+            const { rows: [linkedUser] } = await pool.query(
+              `UPDATE users SET google_sub = $1
+               WHERE id = $2 AND google_sub IS NULL
+               RETURNING id, username, email`,
+              [profile.sub, existingUser.id]
+            );
+            user = linkedUser || (await findAccount()).rows[0];
+          }
+        } else {
+          user = (await findAccount()).rows[0];
+        }
+      }
+      if (!user) {
+        return res.status(409).json({ error: 'This email is linked to another Google account. Sign in with that Google account.' });
       }
     }
     sendSession(res, user, 'Google sign-in successful');

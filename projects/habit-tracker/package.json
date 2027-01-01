@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server-postgres.js",
     "dev": "nodemon --exec \"node --env-file=.env\" server-postgres.js",
-    "db:init": "node scripts/init-db.js"
+    "db:init": "node scripts/init-db.js",
+    "test": "node --test test/*.test.js"
   },
   "keywords": [
     "habits",
