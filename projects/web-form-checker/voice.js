@@ -1,23 +1,31 @@
-// Plays pre-recorded cues from one audio file, so there is no delay and nothing is sent anywhere.
+// Counts, form cues and workout transitions share one local recording.
 window.FormwiseVoice = (function () {
   "use strict";
 
-  const VERSION = "2"; // Change this whenever tools/make_voice.py is run again.
+  const VERSION = "4"; // Change this whenever tools/make_voice.py is run again.
   const REPEAT_AFTER = 8000;
   const STORAGE_KEY = "formwiseVoice";
 
   const button = document.getElementById("voice-toggle");
   const lastSaid = {};
-  let enabled = localStorage.getItem(STORAGE_KEY) !== "off";
+  const status = document.getElementById("voice-status");
+  let enabled = true;
+  try {
+    enabled = localStorage.getItem(STORAGE_KEY) !== "off";
+  } catch (error) {
+    console.warn("Voice preference unavailable", error);
+  }
   let context = null;
   let loading = null;
   let cues = null;
   let audio = null;
   let playing = null;
+  let pending = null;
 
   function showState() {
     button.textContent = enabled ? "Voice on" : "Voice off";
     button.classList.toggle("is-on", enabled);
+    button.setAttribute("aria-pressed", String(enabled));
   }
 
   async function load() {
@@ -28,64 +36,127 @@ window.FormwiseVoice = (function () {
     }));
     audio = await context.decodeAudioData(sound);
     cues = map;
+    status.textContent = "";
     showState();
+    if (pending) play(pending.keys, pending.kind);
   }
 
   // Must be called from a tap or click, or browsers keep the audio blocked.
   function prepare() {
     if (!enabled) return Promise.resolve();
-    if (!context) context = new (window.AudioContext || window.webkitAudioContext)();
-    context.resume();
+    if (!context) {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) {
+        status.textContent = "Audio unavailable. Follow the on-screen cues.";
+        return Promise.resolve();
+      }
+      context = new Audio();
+    }
+    context.resume().catch((error) => {
+      console.warn("Audio blocked", error);
+      status.textContent = "Audio blocked. Tap Voice off, then Voice on to retry.";
+    });
     if (!loading) {
       loading = load().catch((error) => {
         console.warn(error);
         loading = null;
-        button.textContent = "Voice unavailable";
+        pending = null;
+        status.textContent = "Voice unavailable. Follow the on-screen cues.";
       });
     }
     return loading;
   }
 
   function stop() {
-    if (playing) playing.source.stop();
+    pending = null;
+    if (playing) playing.sources.forEach((source) => source.stop());
     playing = null;
   }
 
-  function play(cue) {
-    if (!enabled || !cues || !cues[cue]) return false;
+  function announce(...keys) {
+    if (!enabled) return;
+    if (playing?.kind === "count") playing.after = keys;
+    else play(keys, "announcement");
+  }
+
+  function durationKeys(seconds) {
+    const keys = [];
+    const minutes = Math.floor(seconds / 60);
+    if (!seconds) return ["open-hold"];
+    if (seconds <= 60) keys.push(`seconds-${seconds}`);
+    else if (minutes <= 10) {
+      keys.push(`minutes-${minutes}`);
+      if (seconds % 60) keys.push(`seconds-${seconds % 60}`);
+    }
+    return keys;
+  }
+
+  function rest(seconds, exercise, position) {
+    const keys = ["rest", ...durationKeys(seconds), `next-${exercise}`];
+    if (position) keys.push(`position-${position}`);
+    announce(...keys);
+  }
+
+  function play(keys, kind) {
+    if (!enabled) return false;
+    if (!cues) {
+      if (loading) pending = { keys, kind };
+      return false;
+    }
+    const missing = keys.find((key) => !cues[key]);
+    if (missing) {
+      console.warn("Missing voice cue:", missing);
+      status.textContent = "Voice cue unavailable. Follow the on-screen instructions.";
+      return false;
+    }
     stop();
-    if (context.state !== "running") context.resume();
-    const source = context.createBufferSource();
-    source.buffer = audio;
-    source.connect(context.destination);
-    const current = { source, cue };
-    source.onended = () => { if (playing === current) playing = null; };
-    source.start(0, cues[cue][0], cues[cue][1]);
+    let when = context.currentTime;
+    const sources = keys.map((key) => {
+      const [offset, duration] = cues[key];
+      const source = context.createBufferSource();
+      source.buffer = audio;
+      source.connect(context.destination);
+      source.start(when, offset, duration);
+      when += duration + 0.12;
+      return source;
+    });
+    const current = { sources, kind };
+    sources[sources.length - 1].onended = () => {
+      if (playing !== current) return;
+      playing = null;
+      if (current.after) announce(...current.after);
+    };
     playing = current;
     return true;
   }
 
   function sayCount(count) {
-    play(String(count));
+    if (count <= 100) play([String(count)], "count");
   }
 
   // Coaching never talks over a rep count, and the same cue waits before repeating.
   function sayCue(cue) {
     const now = performance.now();
-    if (playing && /^\d+$/.test(playing.cue)) return;
+    if (pending || playing) return;
     if (lastSaid[cue] != null && now - lastSaid[cue] < REPEAT_AFTER) return;
-    if (play(cue)) lastSaid[cue] = now;
+    if (play([cue], "cue")) lastSaid[cue] = now;
   }
 
   button.addEventListener("click", async () => {
     enabled = !enabled;
-    localStorage.setItem(STORAGE_KEY, enabled ? "on" : "off");
+    status.textContent = "";
+    try {
+      localStorage.setItem(STORAGE_KEY, enabled ? "on" : "off");
+    } catch (error) {
+      console.warn("Voice preference not saved", error);
+      status.textContent = "Voice preference could not be saved on this device.";
+    }
     showState();
     if (!enabled) return stop();
     await prepare();
-    play("ready"); // Lets people check the volume before a set.
+    if (!playing) play(["ready"], "cue");
   });
 
   showState();
-  return { prepare, sayCount, sayCue, stop };
+  return { prepare, sayCount, sayCue, announce, durationKeys, rest, stop };
 })();

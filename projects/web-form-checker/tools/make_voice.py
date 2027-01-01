@@ -1,7 +1,7 @@
 """Rebuild Formwise's spoken cues with Kokoro (Apache 2.0). Not needed to run the site.
 
     pip install kokoro-onnx soundfile        (also needs ffmpeg)
-    python make_voice.py MODEL.onnx VOICES.bin [voice]
+    python make_voice.py MODEL.onnx VOICES.bin [voice]  # defaults to am_michael
 
 Model files: github.com/thewh1teagle/kokoro-onnx, release model-files-v1.0
 Writes assets/voice.mp3 and assets/voice.json, which maps each cue to [start, length] in seconds.
@@ -35,7 +35,49 @@ CUES.update({
     "lower": "Go lower.",
     "higher": "Pull higher.",
     "lost": "I can't see you.",
+    "pushups": "Push-ups.",
+    "squats": "Squats.",
+    "pullups": "Pull-ups.",
+    "planks": "Plank.",
+    "lunges": "Lunges.",
+    "jacks": "Jumping jacks.",
+    "bridges": "Glute bridges.",
+    "wallsits": "Wall sit.",
+    "next-pushups": "Next up, push-ups.",
+    "next-squats": "Next up, squats.",
+    "next-pullups": "Next up, pull-ups.",
+    "next-planks": "Next up, plank.",
+    "next-lunges": "Next up, lunges.",
+    "next-jacks": "Next up, jumping jacks.",
+    "next-bridges": "Next up, glute bridges.",
+    "next-wallsits": "Next up, wall sit.",
+    "position-pushups": "Place your phone low and side on.",
+    "position-front": "Face the camera. Keep one whole arm and your hips in view.",
+    "position-squats": "Set your phone at hip height, side on.",
+    "position-pullups": "Move your phone back until your hands and hips are in view.",
+    "position-planks": "Set your phone low and side on. Keep your whole body in view.",
+    "position-lunges": "Turn sideways and leave room to step forward.",
+    "position-jacks": "Face the camera. Leave room above your head.",
+    "position-bridges": "Set your phone on the floor, side on.",
+    "position-wallsits": "Place your phone beside the wall, facing your side.",
+    "holding": "Hold it there.",
+    "hold-paused": "Timer paused. Get back into position.",
+    "open-hold": "Open hold.",
+    "open": "Open set.",
+    "rest": "Time to rest.",
+    "ten-left": "Ten seconds left.",
+    "manual": "Camera tracking stopped. Continue manually.",
+    "complete": "Workout complete. Nice work!",
+    "ended": "Workout ended.",
 })
+for n in range(1, 101):
+    number = words(n).capitalize()
+    CUES[f"reps-{n}"] = "One rep." if n == 1 else f"{number} reps."
+    if n <= 60:
+        CUES[f"set-{n}"] = f"Set {words(n)}."
+        CUES[f"seconds-{n}"] = "One second." if n == 1 else f"{number} seconds."
+    if n <= 10:
+        CUES[f"minutes-{n}"] = "One minute." if n == 1 else f"{number} minutes."
 
 
 def trim(audio, rate):
@@ -57,7 +99,7 @@ def level(audio):
     return np.tanh(audio * 1.1) * 0.95
 
 
-def main(model, voices, voice="af_heart"):
+def main(model, voices, voice="am_michael"):
     assets = Path(__file__).resolve().parent.parent / "assets"
     kokoro = Kokoro(model, voices)
     parts, index, position = [], {}, 0

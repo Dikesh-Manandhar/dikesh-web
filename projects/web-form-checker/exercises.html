@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Choose a Formwise exercise and see where to put your phone for camera tracking.">
+  <title>All exercises | Formwise</title>
+  <link rel="preload" href="assets/sofia-sans-extra-condensed-900.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=setup2">
+</head>
+<body>
+  <div id="welcome" class="library">
+  <header class="intro-bar">
+    <a class="wordmark" href="index.html">Formwise</a>
+    <nav aria-label="Page">
+      <a href="index.html#movements">Back to home</a>
+      <a href="camera-setup.html">Camera setup</a>
+    </nav>
+  </header>
+  <main>
+    <div class="library-heading">
+      <h1>All exercises</h1>
+      <div class="library-actions" hidden>
+        <button type="button" class="text-button plan-link" data-plan>Plan a workout</button>
+        <button type="button" class="button button-secondary" data-home-workout>Do a full home workout</button>
+      </div>
+    </div>
+    <div class="movements" id="movements">
+      <p class="quick-note" id="quick-note" role="status">Loading exercises…</p>
+      <ul id="movement-list"></ul>
+      <noscript>Enable JavaScript to choose an exercise and start a workout.</noscript>
+    </div>
+  </main>
+  <footer class="intro-footer">
+    <p>Built by <a href="https://dikeshmanandhar.com.np/">Dikesh Manandhar</a></p>
+    <p>Push-up photo: Spc. Jet Cortez. This public domain photo does not imply endorsement by the U.S. Department of Defense.</p>
+  </footer>
+  </div>
+  <script src="workout.js?v=quick1"></script>
+  <script type="module">
+    const note = document.getElementById("quick-note");
+    try {
+      // Mount the same controls here so the tap that starts the camera can also unlock voice playback.
+      const response = await fetch("index.html?v=setup1");
+      if (!response.ok) throw new Error(`Workout controls unavailable: ${response.status}`);
+      const template = document.createElement("template");
+      template.innerHTML = await response.text();
+      document.body.append(template.content.querySelector("#app"));
+      await Promise.all([import("./voice.js?v=library1"), import("./guide.js?v=demos1")]);
+      await import("./movements.js?v=setup2");
+      await import("./script.js?v=setup1");
+      document.querySelector(".library-actions").hidden = false;
+      note.textContent = "Choose an exercise to start the camera. No target needed.";
+    } catch (error) {
+      console.error("Exercise library unavailable", error);
+      document.getElementById("movement-list").hidden = true;
+      note.textContent = "Exercises couldn’t load. Reload this page or go back to the homepage.";
+    }
+  </script>
+</body>
+</html>

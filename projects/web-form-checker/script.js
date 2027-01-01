@@ -5,6 +5,11 @@
   const MIN_VISIBILITY = 0.4;
   const LANDMARK = { LEFT_SHOULDER: 11, RIGHT_SHOULDER: 12, LEFT_ELBOW: 13, RIGHT_ELBOW: 14, LEFT_WRIST: 15, RIGHT_WRIST: 16, LEFT_HIP: 23, RIGHT_HIP: 24, LEFT_KNEE: 25, RIGHT_KNEE: 26, LEFT_ANKLE: 27, RIGHT_ANKLE: 28 };
 
+  if (typeof document === "undefined" && typeof module !== "undefined" && module.exports) {
+    module.exports = { observeMovement };
+    return;
+  }
+
   const $ = (id) => document.getElementById(id);
   const welcome = $("welcome");
   const app = $("app");
@@ -15,7 +20,17 @@
   const viewSelect = $("view-select");
   const viewControl = $("view-control");
   const startButton = $("start-button");
-  const stopButton = $("stop-button");
+  const plan = $("plan");
+  const routine = $("routine");
+  const tracking = $("tracking");
+  const names = Object.fromEntries(Array.from(exerciseSelect.options, (option) => [option.value, option.text]));
+  const routines = {
+    home: { jacks: 15, squats: 12, pushups: 8, bridges: 10, planks: 30 },
+    bodyweight: { pushups: 8, squats: 12 },
+    bar: { pullups: 4, pushups: 8, squats: 12 },
+    legs: { lunges: 10, bridges: 12, wallsits: 30 },
+    core: { jacks: 15, planks: 30 }
+  };
   const feedback = $("feedback");
   const countValue = $("count-value");
   const rangeValue = $("range-value");
@@ -27,19 +42,25 @@
   const cameraViewLabel = $("camera-view-label");
   const viewPill = $("view-pill");
   const activeTitle = $("active-title");
-  const guideArt = $("guide-art");
   const guideTitle = $("guide-title");
   const guideCopy = $("guide-copy");
   const sessionLabel = $("session-label");
   const sessionIndicator = $("session-indicator");
   const voice = window.FormwiseVoice;
+  const targets = $("targets");
+  const templateKey = "formwiseWorkouts";
+  let templates = [];
+  let quickExercise = null;
 
   let pose = null;
-  let camera = null;
+  let workout = null;
+  let timer = null;
+  let lastRemaining = null;
+  let pendingCamera = null;
   let currentCounter = null;
-  let running = false;
-  let processingFrame = false;
-  let lastResultsAt = 0;
+  let frameRequest = null;
+  let frameCounter = null;
+  let lastVideoTime = null;
   let spokenCount = 0;
   let hasBeenReady = false;
   let lostSince = null;
@@ -47,25 +68,66 @@
 
   const EXERCISES = {
     pushups: {
-      title: "Push-up counter",
       guideTitle: "Set up for push-ups",
       guide: "A low side view gives the clearest elbow and body tracking. Front view is supported; keep one complete arm visible.",
-      svg: '<svg viewBox="0 0 240 150" role="img"><path class="guide-ground" d="M14 126H226"/><g class="motion-pushup"><circle class="skeleton" cx="31" cy="55" r="10"/><path class="skeleton" d="M43 59L78 68L143 69L198 91M75 68L82 91L80 122M82 91L97 120M198 91L216 98M144 69L174 81"/></g><path class="guide-accent" d="M204 33V58M199 53L204 59L209 53"/></svg>',
-      mode: "cycle"
+      cue: "Keep your shoulders, hips and ankles in line. Lower with control, then press back up.",
+      position: "Place your phone low and side on."
     },
     squats: {
-      title: "Squat counter",
       guideTitle: "Set up for squats",
       guide: "Use a side view at about hip height. Keep your hips, knees, and ankles in frame; begin standing tall.",
-      svg: '<svg viewBox="0 0 240 150" role="img"><path class="guide-ground" d="M37 137H203"/><g class="motion-squat"><circle class="skeleton" cx="119" cy="22" r="10"/><path class="skeleton" d="M119 33L119 75L119 88M119 46L91 69L81 99M119 46L145 66L154 97M119 88L92 111L87 135M119 88L154 105L171 132M87 135L70 135M171 132L187 132"/></g><path class="guide-accent" d="M211 59V92M206 86L211 93L216 86"/></svg>',
-      mode: "cycle"
+      cue: "Start standing tall, bend your knees and hips, then stand tall again.",
+      position: "Set your phone at hip height, side on."
     },
     pullups: {
-      title: "Pull-up counter",
       guideTitle: "Set up for pull-ups",
       guide: "Mount the camera so your bar, arms, shoulders, and torso stay visible. Start from a full hang with hands overhead. The app does not detect the bar itself.",
-      svg: '<svg viewBox="0 0 240 150" role="img"><path class="guide-ground" d="M58 19H182"/><g class="motion-pullup"><circle class="skeleton" cx="120" cy="54" r="10"/><path class="skeleton" d="M120 64L120 99L120 107M120 72L91 45L83 25M120 72L149 45L157 25M120 107L101 126L97 143M120 107L139 126L143 143M97 143L88 143M143 143L152 143"/></g><path class="guide-accent" d="M205 95V61M200 67L205 60L210 67"/></svg>',
-      mode: "pullup"
+      cue: "Start in a full hang. Pull up smoothly, then lower back to the starting position.",
+      position: "Move your phone back until your hands and hips are in view."
+    },
+    planks: {
+      timed: true, view: "side",
+      guideTitle: "Set up for a plank",
+      guide: "Use a low side view. Show your shoulder, elbow, hip, knee and ankle on one side.",
+      cue: "Rest on your forearms with elbows under shoulders. Keep shoulders, hips and ankles in line.",
+      position: "Set your phone low and side on. Keep your whole body in view."
+    },
+    lunges: {
+      view: "side",
+      guideTitle: "Set up for lunges",
+      guide: "Show both legs from the side, slightly toward the front so both knees are visible. Start with feet together.",
+      cue: "Step forward, bend both knees, then step back to standing. Alternate the lead leg.",
+      position: "Turn sideways and leave room to step forward.",
+      start: "Stand tall with feet together.",
+      peak: "Step forward and bend both knees.",
+      finish: "Step back to standing with feet together."
+    },
+    jacks: {
+      view: "front",
+      guideTitle: "Set up for jumping jacks",
+      guide: "Face your phone. Make sure it can see both hands overhead and both feet when you jump wide.",
+      cue: "Jump your feet apart as you raise both arms overhead. Return to feet together and arms down.",
+      position: "Face the camera. Leave room above your head.",
+      start: "Bring your feet together and arms down.",
+      peak: "Jump wide and raise both hands overhead.",
+      finish: "Return to feet together and arms down."
+    },
+    bridges: {
+      view: "side",
+      guideTitle: "Set up for glute bridges",
+      guide: "Lie on your back, side on to the camera. Keep your shoulder, hip, knee and ankle visible.",
+      cue: "Bend your knees and plant your feet. Raise your hips until shoulders, hips and knees line up, then lower.",
+      position: "Set your phone on the floor, side on.",
+      start: "Start with your hips down and knees bent.",
+      peak: "Raise your hips until your shoulders, hips and knees line up.",
+      finish: "Lower your hips back to the floor."
+    },
+    wallsits: {
+      timed: true, view: "side",
+      guideTitle: "Set up for a wall sit",
+      guide: "Show your shoulder, hip, knee and ankle from the side. The camera estimates your posture, not wall contact.",
+      cue: "Keep your back against the wall, thighs level and feet flat with knees over ankles.",
+      position: "Place your phone beside the wall, facing your side."
     }
   };
 
@@ -291,7 +353,7 @@
       this.trackedShoulder = null;
     }
     update(landmarks, width, height, time) {
-      const requested = viewSelect.value;
+      const requested = quickExercise ? "auto" : viewSelect.value;
       this.view = requested === "auto" ? detectView(landmarks, width, height) : requested;
       const arm = chooseArm(landmarks, width, height, this.trackedShoulder, false);
       if (!arm) return this.invalid(this.trackedShoulder == null
@@ -377,7 +439,7 @@
       const [hip, knee, ankle] = candidate.chain.map((index) => px(landmarks[index], width, height));
       const angle = angleAt(hip, knee, ankle);
       if (angle == null) return this.invalid("Adjust the camera so your leg joints are visible.");
-      this.view = viewSelect.value === "auto" ? detectView(landmarks, width, height) : viewSelect.value;
+      this.view = quickExercise || viewSelect.value === "auto" ? detectView(landmarks, width, height) : viewSelect.value;
       const result = this.cycle.update(angle, time);
       const phase = cycleMessage(result.phase, result.completed, "squat");
       return {
@@ -494,35 +556,165 @@
     return "Tracking your movement.";
   }
 
+  function observeMovement(name, landmarks, width, height) {
+    const visible = (i) => usable(landmarks, i) &&
+      [landmarks[i].x, landmarks[i].y].every((n) => n >= 0 && n <= 1);
+    const point = (i) => px(landmarks[i], width, height);
+    const L = LANDMARK;
+    if (name === "jacks") {
+      const joints = [L.LEFT_SHOULDER, L.RIGHT_SHOULDER, L.LEFT_WRIST, L.RIGHT_WRIST,
+        L.LEFT_HIP, L.RIGHT_HIP, L.LEFT_ANKLE, L.RIGHT_ANKLE];
+      if (!joints.every(visible)) return null;
+      const [ls, rs, lw, rw, lh, rh, la, ra] = joints.map(point);
+      const torso = (lh.y + rh.y - ls.y - rs.y) / 2;
+      if (torso < 10 || la.y <= lh.y || ra.y <= rh.y) return null;
+      // Shoulder width can collapse briefly when the tracker swaps sides overhead.
+      const spread = Math.abs(la.x - ra.x) / torso;
+      const lift = Math.min(ls.y - lw.y, rs.y - rw.y) / torso;
+      return {
+        start: spread <= 0.7 && lw.y > ls.y + torso * 0.65 && rw.y > rs.y + torso * 0.65,
+        peak: spread >= 1.05 && lift > 0.42,
+        progress: Math.min((spread - 0.45) / 0.6, (lift + 0.65) / 1.07)
+      };
+    }
+
+    const legs = [[L.LEFT_HIP, L.LEFT_KNEE, L.LEFT_ANKLE], [L.RIGHT_HIP, L.RIGHT_KNEE, L.RIGHT_ANKLE]];
+    if (name === "lunges") {
+      if (!legs.every((leg) => leg.every(visible))) return null;
+      const [[lh, lk, la], [rh, rk, ra]] = legs.map((leg) => leg.map(point));
+      const scale = (distance(lk, la) + distance(rk, ra)) / 2;
+      const left = angleAt(lh, lk, la);
+      const right = angleAt(rh, rk, ra);
+      if (scale < 10 || left == null || right == null || lh.y >= la.y || rh.y >= ra.y) return null;
+      const split = Math.abs(la.x - ra.x) / scale;
+      // At the bottom the front thigh is closer to horizontal than the trailing thigh.
+      const lead = Math.abs(lh.y - lk.y) < Math.abs(rh.y - rk.y) ? "left" : "right";
+      const front = lead === "left" ? left : right;
+      return {
+        start: split < 0.8 && Math.min(left, right) > 150,
+        peak: split > 1.05 && front < 125 && Math.max(left, right) < 150 && Math.abs(lk.y - rk.y) > scale * 0.25,
+        side: lead, progress: Math.min(split / 1.05, (165 - front) / 40)
+      };
+    }
+
+    const chains = legs.map((leg, side) => [side ? L.RIGHT_SHOULDER : L.LEFT_SHOULDER,
+      ...leg, ...(name === "planks" ? [side ? L.RIGHT_ELBOW : L.LEFT_ELBOW] : [])]);
+    const candidate = bestSide(landmarks, chains.filter((chain) => chain.every(visible)));
+    if (!candidate) return null;
+    const [shoulder, hip, knee, ankle, elbow] = candidate.chain.map(point);
+    const torso = distance(shoulder, hip);
+    const hipAngle = angleAt(shoulder, hip, knee);
+    const kneeAngle = angleAt(hip, knee, ankle);
+    if (torso < 10 || hipAngle == null || kneeAngle == null) return null;
+    if (name === "planks") {
+      // A raised chest alone can pass the joint angles. Measure lift above the sloping
+      // elbow-to-ankle line, with less clearance needed near the feet.
+      const span = ankle.x - elbow.x;
+      if (Math.abs(span) < torso) return null;
+      const clearance = (joint) => elbow.y + (ankle.y - elbow.y) * (joint.x - elbow.x) / span - joint.y;
+      if (clearance(hip) < torso * 0.18 || clearance(knee) < torso * 0.04) {
+        return { holding: false, cue: "Lift your hips and knees off the floor. Balance on your forearms and toes." };
+      }
+      return { holding: hipAngle >= 155 && kneeAngle >= 155 &&
+        Math.abs(shoulder.y - ankle.y) < distance(shoulder, ankle) * 0.35 &&
+        elbow.y > shoulder.y + torso * 0.25 && Math.abs(elbow.x - shoulder.x) < torso * 0.4 };
+    }
+    if (name === "wallsits") {
+      return { holding: hip.y - shoulder.y > torso * 0.9 && ankle.y > knee.y &&
+        Math.abs(hip.y - knee.y) < distance(hip, knee) * 0.31 && kneeAngle >= 70 && kneeAngle <= 115 };
+    }
+    const lift = (shoulder.y - hip.y) / torso;
+    if (Math.abs(shoulder.x - hip.x) < torso * 0.65 || ankle.y <= knee.y || shoulder.y <= knee.y) return null;
+    return {
+      start: lift < 0.16 && hipAngle < 148,
+      peak: lift > 0.27 && hipAngle >= 155 && kneeAngle < 135,
+      progress: Math.min((hipAngle - 120) / 35, lift / 0.27)
+    };
+  }
+
+  class MovementCounter {
+    constructor(name) {
+      this.name = name;
+      this.count = 0;
+      this.lostPose();
+    }
+
+    lostPose() {
+      this.stage = "start";
+      this.frames = 0;
+      this.side = null;
+      this.lastSeen = null;
+    }
+
+    update(landmarks, width, height, now) {
+      const config = EXERCISES[this.name];
+      const pose = observeMovement(this.name, landmarks, width, height);
+      const output = { count: this.count, view: config.view, progress: null };
+      if (this.lastSeen !== null && now - this.lastSeen > 500) this.lostPose();
+      if (!pose) {
+        this.frames = 0;
+        return { ...output, lost: true, phase: "Tracking paused", message: config.guide };
+      }
+      this.lastSeen = now;
+      if (config.timed) {
+        this.frames = pose.holding ? this.frames + 1 : 0;
+        const holding = this.frames >= 3;
+        return { ...output, holding, cue: this.frames === 3 ? "holding" : null,
+          phase: holding ? "Holding" : "Timer paused", message: holding ? "Hold steady." : `Timer paused. ${pose.cue || config.cue}` };
+      }
+      const matched = this.stage === "peak" ? pose.peak : pose.start;
+      this.frames = matched ? this.frames + 1 : 0;
+      if (this.frames >= 2) {
+        this.frames = 0;
+        if (this.stage === "peak") {
+          this.stage = "finish";
+          this.side = pose.side;
+        } else {
+          if (this.stage === "finish" && now - this.readyAt >= (this.name === "jacks" ? 250 : 450)) {
+            output.count = ++this.count;
+            output.side = this.side;
+          } else if (this.stage === "start") output.cue = "ready";
+          this.stage = "peak";
+          this.readyAt = now;
+        }
+      }
+      return { ...output, phase: this.stage === "start" ? "Get into position" : this.stage === "finish" ? "Return" : "Ready",
+        progress: clamp(pose.progress * 100, 0, 100), message: config[this.stage] };
+    }
+  }
+
   function createCounter(name) {
     if (name === "squats") return new SquatCounter();
     if (name === "pullups") return new PullupCounter();
-    return new PushupCounter();
+    if (name === "pushups") return new PushupCounter();
+    return new MovementCounter(name);
   }
 
-  function updateGuide() {
-    const config = EXERCISES[exerciseSelect.value];
-    activeTitle.textContent = config.title;
-    guideTitle.textContent = config.guideTitle;
-    guideCopy.textContent = config.guide;
-    guideArt.innerHTML = config.svg;
-    viewControl.hidden = exerciseSelect.value === "pullups";
-    if (exerciseSelect.value === "pullups") {
-      viewPill.textContent = "HANGING VIEW";
-    } else if (!running) {
-      viewPill.textContent = "CAMERA OFF";
+  function updateGuide(exercise) {
+    const config = EXERCISES[exercise];
+    const home = !quickExercise && routine.value === "home";
+    activeTitle.textContent = home && !workout ? "Full-body home workout" : names[exercise];
+    const manual = workout ? workout.tracking === "manual" : !quickExercise && tracking.value === "manual";
+    guideTitle.textContent = manual ? "Movement cue" : config.guideTitle;
+    guideCopy.textContent = manual ? config.cue : config.guide;
+    const liveCamera = !!workout?.active && workout.tracking === "camera";
+    cameraPlaceholder.hidden = liveCamera;
+    window.FormwiseGuide.show(exercise, names[exercise], liveCamera);
+    for (const button of app.querySelectorAll("[data-home-workout]")) {
+      button.hidden = home;
     }
-    currentCounter = createCounter(exerciseSelect.value);
-    countValue.textContent = "0";
+    cameraDot.classList.toggle("is-live", liveCamera);
+    cameraStatus.textContent = liveCamera ? "CAMERA LIVE" : (video.srcObject ? "CAMERA PAUSED" : "CAMERA OFF");
+    cameraViewLabel.textContent = liveCamera ? "MIRROR VIEW" : (workout?.resting ? "UP NEXT" : "MOVEMENT");
+    viewPill.textContent = manual ? "Manual" : "Camera";
     rangeValue.textContent = "--";
     progressBar.style.width = "0%";
-    phaseLabel.textContent = running ? "Exercise changed. Start a new session" : "Ready to begin";
-    if (running) stopSession("Exercise changed. Start a new session to track it.");
+    phaseLabel.textContent = "";
   }
 
   function drawResults(results) {
+    if (!currentCounter || frameCounter !== currentCounter) return;
     const now = performance.now();
-    lastResultsAt = now;
     const image = video;
     const width = image.videoWidth || 0;
     const height = image.videoHeight || 0;
@@ -541,12 +733,10 @@
         window.drawConnectors(ctx, landmarks, window.POSE_CONNECTIONS, { color: "#ffffff", lineWidth: Math.max(2, width / 320) });
         window.drawLandmarks(ctx, landmarks, { color: "#ff4b1f", lineWidth: Math.max(2, width / 280), radius: Math.max(2, width / 240) });
       }
-      if (running && currentCounter) {
-        const output = currentCounter.update(landmarks, width, height, now);
-        renderOutput(output);
-        speak(output, now);
-      }
-    } else if (running && currentCounter) {
+      const output = currentCounter.update(landmarks, width, height, now);
+      renderOutput(output);
+      speak(output, now);
+    } else {
       currentCounter.lostPose();
       renderPaused("I can’t see a usable pose. Step into view and hold still briefly.");
       speak({ count: spokenCount, lost: true }, now);
@@ -555,7 +745,6 @@
   }
 
   function renderOutput(output) {
-    countValue.textContent = String(output.count);
     phaseLabel.textContent = output.phase;
     feedback.textContent = output.message;
     if (output.progress == null) {
@@ -573,9 +762,17 @@
   }
 
   function speak(output, now) {
-    if (output.count > spokenCount) voice.sayCount(output.count);
-    else if (output.cue) voice.sayCue(output.cue);
-    spokenCount = output.count;
+    if (workout.current.timed) {
+      if (output.holding) hasBeenReady = true;
+      else if (workout.lastHoldAt !== null) voice.sayCue("hold-paused");
+      if (updateHold(now, !!output.holding)) return;
+    }
+    if (output.count > spokenCount) {
+      spokenCount = output.count;
+      changeReps(1, output.side);
+      return;
+    }
+    if (output.cue) voice.sayCue(output.cue);
     if (output.cue === "ready") hasBeenReady = true;
 
     if (!output.lost) {
@@ -599,128 +796,704 @@
     progressBar.style.width = "0%";
   }
 
-  async function ensurePose() {
-    if (pose) return;
-    if (typeof window.Pose !== "function") throw new Error("The pose model did not load. Check your internet connection and refresh.");
-    pose = new window.Pose({ locateFile: (file) => "https://cdn.jsdelivr.net/npm/@mediapipe/pose/" + file });
-    pose.setOptions({ modelComplexity: 1, smoothLandmarks: true, minDetectionConfidence: 0.55, minTrackingConfidence: 0.55 });
-    pose.onResults(drawResults);
+  function loadLibrary(name) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = `https://cdn.jsdelivr.net/npm/@mediapipe/${name}`;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error("Could not load pose tracking. Check your connection or choose Manual."));
+      document.head.append(script);
+    });
   }
 
-  async function startSession() {
-    if (running) return;
-    voice.prepare();
-    spokenCount = 0;
-    hasBeenReady = false;
-    lostSince = null;
-    lostAnnounced = false;
-    startButton.disabled = true;
-    startButton.textContent = "Starting camera…";
-    feedback.textContent = "Loading pose tracking and requesting camera access…";
-    phaseLabel.textContent = "Starting";
-    try {
-      await ensurePose();
-      if (typeof window.Camera !== "function") throw new Error("The camera helper did not load. Refresh the page and try again.");
-      currentCounter = createCounter(exerciseSelect.value);
-      camera = new window.Camera(video, {
-        onFrame: async () => {
-          if (processingFrame || !pose || video.readyState < 2) return;
-          processingFrame = true;
-          try { await pose.send({ image: video }); }
-          finally { processingFrame = false; }
-        },
-        width: 640,
-        height: 480
-      });
-      running = true;
-      cameraPlaceholder.hidden = true;
-      cameraStatus.textContent = "CAMERA LIVE";
-      cameraDot.classList.add("is-live");
-      sessionLabel.textContent = "LIVE SESSION";
-      sessionIndicator.classList.add("is-live");
-      startButton.textContent = "Session running";
-      stopButton.disabled = false;
-      feedback.textContent = "Step into view and hold your starting position.";
-      phaseLabel.textContent = "Position yourself";
-      await camera.start();
-    } catch (error) {
-      console.error(error);
-      running = false;
-      startButton.disabled = false;
-      startButton.textContent = "Start session";
-      stopButton.disabled = true;
-      sessionLabel.textContent = "SETUP";
-      sessionIndicator.classList.remove("is-live");
-      cameraPlaceholder.hidden = false;
-      cameraStatus.textContent = "CAMERA OFF";
-      cameraDot.classList.remove("is-live");
-      feedback.textContent = error && error.name === "NotAllowedError"
-        ? "Camera permission was denied. Allow camera access in your browser settings and try again."
-        : (error && error.message) || "Could not start the camera. Check browser permissions and try again.";
-      phaseLabel.textContent = "Camera unavailable";
-      camera = null;
+  async function startCamera(request) {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera unavailable. Use HTTPS or choose Manual.");
+    if (!pose) {
+      if (!window.Pose) await loadLibrary("pose");
+      if (request !== pendingCamera) return;
+      if (!window.drawConnectors) await loadLibrary("drawing_utils");
+      if (request !== pendingCamera) return;
+      pose = new window.Pose({ locateFile: (file) => "https://cdn.jsdelivr.net/npm/@mediapipe/pose/" + file });
+      pose.setOptions({ modelComplexity: 1, smoothLandmarks: true, minDetectionConfidence: 0.55, minTrackingConfidence: 0.55 });
+      pose.onResults(drawResults);
     }
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: "user" } });
+    if (request !== pendingCamera) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    video.srcObject = stream;
+    await video.play();
+    if (request !== pendingCamera) return;
+    stream.getVideoTracks()[0].onended = () => {
+      if (video.srcObject === stream) cameraFailed(new Error("Camera disconnected"));
+    };
   }
 
-  function stopSession(message) {
-    voice.stop();
-    running = false;
-    processingFrame = false;
-    if (camera) {
-      try { camera.stop(); } catch (error) { console.warn("Camera stop failed", error); }
-      camera = null;
-    }
-    const stream = video.srcObject;
-    if (stream && typeof stream.getTracks === "function") stream.getTracks().forEach((track) => track.stop());
+  function stopCamera() {
+    currentCounter = null;
+    cancelAnimationFrame(frameRequest);
+    video.srcObject?.getTracks().forEach((track) => track.stop());
     video.srcObject = null;
-    if (currentCounter) currentCounter.lostPose();
-    cameraPlaceholder.hidden = false;
-    cameraStatus.textContent = "CAMERA OFF";
-    cameraDot.classList.remove("is-live");
-    sessionLabel.textContent = "SETUP";
-    sessionIndicator.classList.remove("is-live");
-    startButton.disabled = false;
-    startButton.textContent = "Start session";
-    stopButton.disabled = true;
-    viewPill.textContent = "CAMERA OFF";
-    cameraViewLabel.textContent = "MIRROR VIEW";
-    rangeValue.textContent = "--";
-    progressBar.style.width = "0%";
-    phaseLabel.textContent = "Ready to begin";
-    feedback.textContent = message || "Session stopped. Your completed reps are shown above.";
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
   }
 
-  function openWorkout(exercise) {
-    if (exercise) exerciseSelect.value = exercise;
-    welcome.hidden = true;
-    app.hidden = false;
-    window.scrollTo(0, 0);
-    updateGuide();
+  function cameraFailed(error) {
+    console.error(error);
+    stopCamera();
+    if (!workout) return;
+    workout.tracking = "manual";
+    if (!quickExercise) tracking.value = "manual";
+    if (workout.active && workout.current.timed) workout.togglePause(performance.now());
+    showPhase();
+    feedback.textContent = workout.paused ? "Camera stopped. Resume when ready to track manually." : "Camera tracking stopped. Continue manually.";
+    voice.announce("manual");
+  }
+
+  async function trackFrame() {
+    // A result from before a pause or set change must never enter the next set.
+    if (!currentCounter || frameCounter) return;
+    frameCounter = currentCounter;
+    try {
+      // Animation frames keep firing even when the camera freezes on a valid hold.
+      if (video.readyState >= 2 && (!workout.current.timed || video.currentTime !== lastVideoTime)) {
+        lastVideoTime = video.currentTime;
+        await pose.send({ image: video });
+      }
+    } catch (error) {
+      if (currentCounter === frameCounter) cameraFailed(error);
+    } finally {
+      frameCounter = null;
+      if (currentCounter) frameRequest = requestAnimationFrame(trackFrame);
+    }
+  }
+
+  function positionTip(exercise) {
+    if (exercise === "pushups" && viewSelect.value === "front") {
+      return "Face the camera and keep one whole arm and your hips in view.";
+    }
+    return EXERCISES[exercise].position;
+  }
+
+  function updateSetup() {
+    const manual = tracking.value === "manual";
+    const single = routine.value === "single";
+    const first = targets.querySelector("input").name;
+    viewControl.hidden = manual || !targets.querySelector('[name="pushups"], [name="squats"]');
+    $("privacy").textContent = manual ? "Manual tracking does not use your camera." : "Video stays on this device and is not saved.";
+    const timed = EXERCISES[first].timed;
+    let manualTip = "Count with +1 or set a target to log a full set in one tap.";
+    if (timed) manualTip = "The hold timer starts when the set begins. Pause to stop the clock.";
+    if (first === "lunges") manualTip = "Tap the lead leg for each lunge. The target is the total for both legs.";
+    feedback.textContent = manual ? manualTip : positionTip(first);
+    if (routine.value === "home") feedback.textContent = `First: ${names[first]}. ${feedback.textContent}`;
+    $("sets-label").textContent = single ? "Sets" : "Rounds";
+    if (!single) $("plan-note").textContent = "One set per exercise, in order. Rest between sets and rounds.";
+    else if (timed) $("plan-note").textContent = manual ? "Leave seconds blank for an open hold." :
+      "Only time in position counts. Leave seconds blank for an open hold.";
+    else $("plan-note").textContent = "Set a target to finish each set automatically, or leave reps blank for an open set.";
+    updateGuide(first);
+  }
+
+  function savedTemplate() {
+    return routine.value.startsWith("saved-") ? templates[Number(routine.value.slice(6))] : null;
+  }
+
+  function renderTemplates() {
+    routine.querySelector("optgroup")?.remove();
+    if (!templates.length) return;
+    const group = document.createElement("optgroup");
+    group.label = "Saved on this device";
+    templates.forEach(({ name }, index) => group.append(new Option(name, `saved-${index}`)));
+    routine.prepend(group);
+  }
+
+  function loadTemplates() {
+    try {
+      templates = Workout.readTemplates(localStorage.getItem(templateKey), EXERCISES);
+      renderTemplates();
+    } catch (error) {
+      console.error("Workout templates unavailable", error);
+      $("template-status").textContent = "Saved workouts unavailable. You can still build and start a workout.";
+      $("save-template").hidden = true;
+    }
+  }
+
+  function writeTemplates(updated, selected) {
+    try {
+      const stored = Workout.readTemplates(localStorage.getItem(templateKey), EXERCISES);
+      if (JSON.stringify(stored) !== JSON.stringify(templates)) {
+        $("template-status").textContent = "Saved workouts changed in another tab. Reload before editing them.";
+        $("template-status").scrollIntoView({ block: "nearest" });
+        return;
+      }
+      localStorage.setItem(templateKey, JSON.stringify(updated));
+    } catch (error) {
+      console.error("Could not update saved workouts", error);
+      $("template-status").textContent = "Could not update saved workouts. Check your browser’s storage settings.";
+      $("template-status").scrollIntoView({ block: "nearest" });
+      return;
+    }
+    templates = updated;
+    renderTemplates();
+    routine.value = selected;
+    selectRoutine();
+    $("template-status").textContent = selected === "custom" ? "Workout deleted." : "Workout saved on this device.";
+    routine.focus();
+  }
+
+  function readMovements() {
+    return Array.from(targets.querySelectorAll("input"), (input) => ({
+      exercise: input.name, target: input.value === "" ? null : input.valueAsNumber,
+      timed: !!EXERCISES[input.name].timed
+    }));
+  }
+
+  function saveTemplate() {
+    const nameField = $("template-name");
+    const name = nameField.value.trim();
+    const current = savedTemplate();
+    if (!plan.reportValidity()) return;
+    if (!name || templates.some((item) => item !== current && item.name.toLowerCase() === name.toLowerCase())) {
+      nameField.setCustomValidity(name ? "That workout name is already in use." : "Name your workout to save it.");
+      nameField.reportValidity();
+      nameField.setCustomValidity("");
+      return;
+    }
+    const updated = templates.slice();
+    const index = current ? templates.indexOf(current) : updated.length;
+    updated[index] = { name, movements: readMovements(), rounds: $("sets").valueAsNumber, rest: $("rest").valueAsNumber };
+    writeTemplates(updated, `saved-${index}`);
+  }
+
+  function configureTarget(input, label, exercise, target, custom) {
+    const single = routine.value === "single";
+    const timed = EXERCISES[exercise].timed;
+    const unit = timed ? "Seconds" : exercise === "lunges" ? "Total reps" : "Reps";
+    label.textContent = custom ? unit : single ? `${unit} per set` : `${names[exercise]} (${unit.toLowerCase()})`;
+    input.name = exercise;
+    input.max = timed ? "600" : "100";
+    input.value = target ?? (timed ? 30 : single ? "" : 10);
+  }
+
+  function refreshOrder() {
+    Array.from(targets.children).forEach((row, index) => {
+      row.querySelector(".exercise-label").textContent = `Exercise ${index + 1}`;
+      row.querySelector(".move-up").hidden = !index;
+      row.querySelector(".remove-exercise").hidden = targets.children.length === 1;
+    });
+    updateSetup();
+  }
+
+  function appendTarget(exercise, target, custom) {
+    const input = document.createElement("input");
+    input.type = "number";
+    input.inputMode = "numeric";
+    input.min = "1";
+    input.required = routine.value !== "single";
+    input.placeholder = "Open";
+    input.className = "select-control";
+    const label = document.createElement("label");
+    const unit = document.createElement("span");
+    configureTarget(input, unit, exercise, target, custom);
+    label.append(unit, input);
+    if (!custom) {
+      label.htmlFor = input.id = "target-" + exercise;
+      targets.append(label);
+      return;
+    }
+    const row = document.createElement("div");
+    row.className = "custom-row";
+    row.innerHTML = `<label><span class="exercise-label"></span></label>
+      <div class="row-actions">
+        <button class="text-button move-up" type="button">Move up</button>
+        <button class="text-button remove-exercise" type="button">Remove</button>
+      </div>`;
+    const select = exerciseSelect.cloneNode(true);
+    select.removeAttribute("id");
+    select.value = exercise;
+    row.firstElementChild.append(select);
+    row.firstElementChild.after(label);
+    select.onchange = () => {
+      configureTarget(input, unit, select.value, null, true);
+      updateSetup();
+    };
+    row.querySelector(".move-up").onclick = () => {
+      targets.insertBefore(row, row.previousElementSibling);
+      refreshOrder();
+      select.focus();
+    };
+    row.querySelector(".remove-exercise").onclick = () => {
+      const sibling = row.nextElementSibling || row.previousElementSibling;
+      row.remove();
+      refreshOrder();
+      sibling.querySelector("select").focus();
+    };
+    targets.append(row);
+  }
+
+  function buildTargets() {
+    const single = routine.value === "single";
+    const saved = savedTemplate();
+    const custom = routine.value === "custom" || !!saved;
+    $("single-exercise").hidden = !single;
+    $("add-exercise").hidden = $("template-controls").hidden = !custom;
+    $("delete-template").hidden = !saved;
+    $("template-name").value = saved?.name || "";
+    if (!$("save-template").hidden) $("template-status").textContent = "";
+    targets.replaceChildren();
+    if (custom) {
+      for (const { exercise, target } of saved?.movements || [{ exercise: "pushups" }]) {
+        appendTarget(exercise, target, true);
+      }
+      refreshOrder();
+      return;
+    }
+    if (single) appendTarget(exerciseSelect.value);
+    else for (const [exercise, target] of Object.entries(routines[routine.value])) appendTarget(exercise, target);
+    updateSetup();
+  }
+
+  function clock(seconds) {
+    return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  }
+
+  function repsText(count) {
+    return count + (count === 1 ? " rep" : " reps");
+  }
+
+  function describe(set) {
+    if (set.timed) return `${names[set.exercise]}, ${set.target ? clock(set.target) : "open hold"}`;
+    return names[set.exercise] + (set.target ? `, ${repsText(set.target)}` : ", open set");
+  }
+
+  function renderCount() {
+    const { reps, current, tracking } = workout;
+    if (current.timed) {
+      countValue.textContent = clock(workout.heldSeconds);
+      $("rep-unit").textContent = current.target ? `of ${clock(current.target)}` : "Hold";
+      $("end-set").disabled = !workout.heldSeconds;
+      $("end-set").textContent = "End hold";
+      return;
+    }
+    countValue.textContent = String(reps);
+    $("rep-unit").textContent = current.target ? `of ${repsText(current.target)}` : "Reps";
+    $("minus").disabled = !reps;
+    const lunges = current.exercise === "lunges";
+    if (lunges) $("leg-counts").textContent = `Left: ${workout.left} · Right: ${reps - workout.left}`;
+    const logTarget = !lunges && tracking === "manual" && !reps && current.target;
+    $("end-set").disabled = !reps && !logTarget;
+    $("end-set").textContent = logTarget ? `Log ${repsText(current.target)}` : "End set";
+  }
+
+  function showPhase() {
+    const { current, resting, paused, active, log, plan, tracking } = workout;
+    const manual = tracking === "manual";
+    const next = plan[log.length + 1];
+    const cameraLive = active && !manual;
+    cancelAnimationFrame(frameRequest);
+    video.srcObject?.getVideoTracks().forEach((track) => { track.enabled = cameraLive; });
+    currentCounter = cameraLive ? createCounter(current.exercise) : null;
+    if (cameraLive) {
+      lastVideoTime = null;
+      spokenCount = 0;
+      hasBeenReady = false;
+      lostSince = null;
+      lostAnnounced = false;
+      frameRequest = requestAnimationFrame(trackFrame);
+    }
+    updateGuide(current.exercise);
+    sessionLabel.textContent = paused ? "PAUSED" : resting ? "REST" : "LIVE SESSION";
+    sessionIndicator.classList.toggle("is-live", active);
+    $("set-label").textContent = quickExercise ? (current.timed ? "Hold timer" : "Rep counter") :
+      `${resting ? "Next set" : "Set"} ${log.length + 1} of ${plan.length}`;
+    $("up-next").hidden = $("end-set").hidden = !!quickExercise;
+    $("elapsed").hidden = !!quickExercise && current.timed;
+    $("resume-manual").hidden = !quickExercise || !paused || manual;
+    $("finish").textContent = quickExercise ? "Finish" : "Finish workout";
+    $("finish").classList.toggle("button-primary", !!quickExercise);
+    $("finish").classList.toggle("button-secondary", !quickExercise);
+    $("up-next").textContent = resting ? `Next: ${describe(current)}` : next ? `Next: ${describe(next)}` : "Last set";
+    const lunges = current.exercise === "lunges";
+    $("range").hidden = !cameraLive || current.timed;
+    $("leg-counts").hidden = resting || !lunges;
+    $("minus").hidden = $("plus").hidden = current.timed;
+    $("plus").textContent = lunges ? "+1 left" : "+1 rep";
+    $("right-leg").hidden = !lunges;
+    $("rep-controls").hidden = !active || (current.timed && !!quickExercise);
+    $("rest-controls").hidden = paused || !resting;
+    $("pause").textContent = paused ? "Resume" : "Pause";
+    countValue.classList.toggle("is-clock", resting || current.timed);
+    $("privacy").textContent = manual ? "Manual tracking. Camera off." : "Video stays on this device and is not saved.";
+    if (resting) {
+      $("rep-unit").textContent = "Rest";
+      lastRemaining = workout.remaining(performance.now());
+      countValue.textContent = clock(lastRemaining);
+    } else renderCount();
+    if (paused) {
+      voice.stop();
+      feedback.textContent = "Workout paused. Resume when you're ready.";
+    } else if (resting) {
+      feedback.textContent = `Rest. Next: ${describe(current)}.`;
+      const reposition = !manual && current.exercise !== log[log.length - 1].exercise;
+      const position = current.exercise === "pushups" && viewSelect.value === "front" ? "front" : current.exercise;
+      voice.rest(lastRemaining, current.exercise, reposition ? position : null);
+    } else {
+      feedback.textContent = "Step into view and hold your starting position.";
+      if (manual) {
+        if (current.timed) {
+          workout.sampleHold(performance.now(), true);
+          feedback.textContent = "Timer running. Pause to take a break.";
+        } else feedback.textContent = lunges ? "Tap the lead leg for each lunge." : "Tap +1 for each rep.";
+      }
+      const target = current.timed ? voice.durationKeys(current.target) : [current.target ? `reps-${current.target}` : "open"];
+      if (quickExercise) voice.announce(current.exercise);
+      else if (log.length < 60) voice.announce(`set-${log.length + 1}`, current.exercise, ...target);
+      else voice.announce(current.exercise, ...target);
+    }
+  }
+
+  function updateHold(now, holding) {
+    const before = workout.heldSeconds;
+    if (workout.sampleHold(now, holding)) {
+      advanceSet();
+      return true;
+    }
+    if (workout.heldSeconds !== before) {
+      renderCount();
+      if (workout.current.target - workout.heldSeconds === 10) voice.sayCue("ten-left");
+    }
+    return false;
+  }
+
+  function tick() {
+    if (!workout || workout.paused) return;
+    const now = performance.now();
+    $("elapsed").textContent = clock(Math.floor(workout.elapsed(now) / 1000));
+    if (workout.active && workout.current.timed) {
+      if (workout.tracking === "manual") updateHold(now, true);
+      else if (workout.lastHoldAt !== null && now - workout.lastHoldAt > 500) {
+        updateHold(now, false);
+        renderPaused("Timer paused. Waiting for the camera.");
+      }
+      return;
+    }
+    if (!workout.resting) return;
+    const seconds = workout.remaining(now);
+    if (!seconds) {
+      workout.restUntil = null;
+      showPhase();
+    } else if (seconds !== lastRemaining) {
+      lastRemaining = seconds;
+      countValue.textContent = clock(seconds);
+      if (seconds === 10) voice.announce("ten-left");
+    }
+  }
+
+  function advanceSet() {
+    if (!workout.current) finishWorkout();
+    else showPhase();
+  }
+
+  function changeReps(delta, side) {
+    const before = workout.log.length;
+    if (delta === 1) voice.sayCount(workout.reps + 1);
+    workout.changeReps(delta, performance.now(), side);
+    if (before !== workout.log.length) advanceSet();
+    else renderCount();
+  }
+
+  function setPending(request) {
+    pendingCamera = request;
+    if (quickExercise) {
+      $("retry-camera").hidden = !!request;
+      return;
+    }
+    for (const field of plan.elements) field.disabled = !!request;
+    $("cancel-start").disabled = false;
+    $("cancel-start").hidden = !request;
+    $("history-button").hidden = $("how-it-works").hidden = !!request;
+    startButton.textContent = request ? "Starting camera…" : "Start workout";
+  }
+
+  function cancelStart() {
+    setPending(null);
+    stopCamera();
+    if (!quickExercise) updateSetup();
+  }
+
+  async function startSession(mode) {
+    if (workout || pendingCamera) return;
+    voice.prepare();
+    const movements = quickExercise
+      ? [{ exercise: quickExercise, target: null, timed: !!EXERCISES[quickExercise].timed }]
+      : readMovements();
+    if (mode === "camera") {
+      const request = Symbol();
+      setPending(request);
+      feedback.textContent = "Loading pose tracking and requesting camera access…";
+      try {
+        await startCamera(request);
+        if (request !== pendingCamera) return;
+      } catch (error) {
+        if (request !== pendingCamera) return;
+        console.error(error);
+        stopCamera();
+        feedback.textContent = error.name === "NotAllowedError"
+          ? "Camera permission denied. Allow camera access or use manual tracking."
+          : error.message + " Try manual tracking instead.";
+        return;
+      } finally {
+        if (request === pendingCamera) setPending(null);
+      }
+    }
+    workout = new Workout(movements, quickExercise ? 1 : $("sets").valueAsNumber,
+      quickExercise ? 0 : $("rest").valueAsNumber, mode, performance.now());
+    $("quick-start").hidden = plan.hidden = $("how-it-works").hidden = $("history-button").hidden = true;
+    $("live").hidden = false;
+    showPhase();
+    tick();
+    timer = setInterval(tick, 200);
+    activeTitle.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function totals(record) {
+    if (!record.heldSeconds) return repsText(record.total);
+    return (record.total ? repsText(record.total) + " · " : "") + clock(record.heldSeconds) + " held";
+  }
+
+  function renderRecord(container, record) {
+    const info = document.createElement("p");
+    info.textContent = `${totals(record)} in ${clock(record.seconds)} · ${record.sets.length} of ${record.planned} ${record.planned === 1 ? "set" : "sets"} logged · ${record.tracking}`;
+    const list = document.createElement("ul");
+    record.sets.forEach((set, index) => {
+      const row = document.createElement("li");
+      row.textContent = `${index + 1}. ${names[set.exercise]}`;
+      const value = document.createElement("strong");
+      if (set.timed) value.textContent = clock(set.heldSeconds) + (set.target ? ` / ${clock(set.target)}` : "");
+      else value.textContent = set.target ? `${set.reps} / ${repsText(set.target)}` : repsText(set.reps);
+      if (set.left != null) {
+        const split = document.createElement("small");
+        split.textContent = `Left: ${set.left} · Right: ${set.right}`;
+        value.append(split);
+      }
+      row.append(value);
+      list.append(row);
+    });
+    container.replaceChildren(info, list);
+  }
+
+  async function finishWorkout() {
+    const record = workout.summary(performance.now());
+    const complete = !workout.current || (!!quickExercise && record.sets.length > 0);
+    clearInterval(timer);
+    stopCamera();
+    window.FormwiseGuide.hide();
+    workout = null;
+    $("workout-layout").hidden = true;
+    $("summary").hidden = false;
+    sessionLabel.textContent = "SUMMARY";
+    sessionIndicator.classList.remove("is-live");
+    $("summary-title").textContent = complete ? "Workout complete" : "Workout ended";
+    $("choose-another").hidden = !quickExercise;
+    $("back-to-plan").textContent = quickExercise ? "Plan a workout" : "Back to setup";
+    voice.announce(complete ? "complete" : "ended");
+    renderRecord($("summary-body"), record);
+    $("summary-title").focus();
+    const status = $("save-status");
+    const homeButton = $("summary").querySelector("[data-home-workout]");
+    homeButton.disabled = true;
+    status.textContent = "Saving on this device…";
+    try {
+      if (record.sets.length) await workoutHistory("add", record);
+      status.textContent = record.sets.length ? "Saved in this browser." : "Nothing logged. Workout not saved.";
+      return true;
+    } catch (error) {
+      console.error("Workout not saved", error);
+      status.textContent = "Could not save this workout. Check your browser's storage settings.";
+      return false;
+    } finally {
+      homeButton.disabled = false;
+      if (!$("summary").hidden) $("history-button").hidden = false;
+    }
+  }
+
+  async function showHistory() {
+    const status = $("history-status");
+    const list = $("history-list");
+    $("history").showModal();
+    $("clear-history").hidden = true;
+    status.textContent = "Loading workouts…";
+    list.replaceChildren();
+    try {
+      const records = await workoutHistory("getAll");
+      status.textContent = records.length ? "Saved in this browser, newest first." : "No workouts saved in this browser yet.";
+      for (const record of records.reverse()) {
+        const entry = document.createElement("details");
+        const heading = document.createElement("summary");
+        heading.textContent = `${new Date(record.date).toLocaleString()} · ${totals(record)}`;
+        const body = document.createElement("div");
+        renderRecord(body, record);
+        entry.append(heading, body);
+        list.append(entry);
+      }
+      $("clear-history").hidden = !records.length;
+    } catch (error) {
+      console.error("Workout history unavailable", error);
+      status.textContent = "Could not load workouts. Check your browser's storage settings.";
+    }
+  }
+
+  function openWorkout(exercise = null, preset = null) {
+    quickExercise = exercise;
+    app.classList.toggle("is-quick", !!quickExercise);
+    welcome.hidden = $("summary").hidden = $("live").hidden = true;
+    app.hidden = $("workout-layout").hidden = false;
+    plan.hidden = $("how-it-works").hidden = $("history-button").hidden = !!quickExercise;
+    $("quick-start").hidden = !quickExercise;
+    sessionLabel.textContent = quickExercise ? "QUICK START" : "SETUP";
+    voice.stop();
+    if (quickExercise) {
+      updateGuide(quickExercise);
+      $("privacy").textContent = "Video stays on this device and is not saved.";
+      startSession("camera");
+    } else if (preset || !targets.children.length) {
+      if (preset) routine.value = preset;
+      selectRoutine();
+    } else updateSetup();
+    activeTitle.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   function openIntro(sectionId) {
-    stopSession("Choose an exercise, follow the setup tip, then start a new session.");
+    if (pendingCamera) cancelStart();
+    if (workout) {
+      if (!confirm("Finish this workout and return home? Logged reps will be saved.")) return;
+      finishWorkout();
+    }
+    window.FormwiseGuide.hide();
+    voice.stop();
+    quickExercise = null;
     app.hidden = true;
     welcome.hidden = false;
     $(sectionId).scrollIntoView({ behavior: "instant" });
+    if (sectionId === "movements") document.querySelector("[data-exercise]").focus({ preventScroll: true });
   }
 
-  $("enter-app").addEventListener("click", () => openWorkout());
+  function openPlanner() {
+    openWorkout(null, routine.value === "home" ? "custom" : null);
+  }
+
+  async function openHomeWorkout() {
+    if (workout) {
+      const wasPaused = workout.paused;
+      if (!wasPaused) workout.togglePause(performance.now());
+      if (!confirm("End this session and open the full home workout? Your progress will be saved.")) {
+        if (!wasPaused) workout.togglePause(performance.now());
+        return;
+      }
+      tracking.value = workout.tracking;
+      if (!await finishWorkout() || $("summary").hidden || app.hidden) return;
+    }
+    if (pendingCamera) cancelStart();
+    openWorkout(null, "home");
+  }
+
+  document.querySelectorAll("[data-plan]").forEach((button) => { button.onclick = openPlanner; });
+  document.querySelectorAll("[data-home-workout]").forEach((button) => { button.onclick = openHomeWorkout; });
   document.querySelectorAll("[data-exercise]").forEach((button) => {
     button.addEventListener("click", () => openWorkout(button.dataset.exercise));
   });
-  $("how-it-works").addEventListener("click", () => openIntro("setup"));
   document.querySelector("[data-home]").addEventListener("click", (event) => {
     event.preventDefault();
     openIntro("welcome");
   });
 
-  exerciseSelect.addEventListener("change", updateGuide);
-  viewSelect.addEventListener("change", () => {
-    if (running) stopSession("Camera angle changed. Start a new session with the new view.");
-  });
-  startButton.addEventListener("click", startSession);
-  stopButton.addEventListener("click", () => stopSession("Session stopped. Your completed reps are shown above."));
+  function selectRoutine() {
+    const saved = savedTemplate();
+    $("sets").value = saved?.rounds ?? (routine.value === "single" ? 1 : 2);
+    $("rest").value = saved?.rest ?? 30;
+    buildTargets();
+  }
 
-  updateGuide();
+  loadTemplates();
+  routine.onchange = selectRoutine;
+  $("add-exercise").onclick = () => {
+    appendTarget("pushups", null, true);
+    refreshOrder();
+    targets.lastElementChild.querySelector("select").focus();
+  };
+  $("save-template").onclick = saveTemplate;
+  $("delete-template").onclick = () => {
+    const current = savedTemplate();
+    if (confirm(`Delete "${current.name}" from this device?`)) {
+      writeTemplates(templates.filter((item) => item !== current), "custom");
+    }
+  };
+  exerciseSelect.onchange = buildTargets;
+  tracking.onchange = updateSetup;
+  viewSelect.onchange = updateSetup;
+  plan.onsubmit = (event) => {
+    event.preventDefault();
+    startSession(tracking.value);
+  };
+  $("quick-manual").onclick = () => {
+    if (pendingCamera) cancelStart();
+    startSession("manual");
+  };
+  $("retry-camera").onclick = () => startSession("camera");
+  $("quick-cancel").onclick = $("choose-another").onclick = () => openIntro("movements");
+  $("cancel-start").onclick = cancelStart;
+  $("minus").onclick = () => changeReps(-1);
+  $("plus").onclick = () => changeReps(1, "left");
+  $("right-leg").onclick = () => changeReps(1, "right");
+  $("end-set").onclick = () => {
+    if (!workout.current.timed && !workout.reps) return changeReps(workout.current.target);
+    workout.endSet(performance.now());
+    advanceSet();
+  };
+  $("extend").onclick = () => { workout.restUntil += 15000; tick(); };
+  $("skip-rest").onclick = () => { workout.restUntil = null; showPhase(); };
+  $("pause").onclick = () => { workout.togglePause(performance.now()); showPhase(); };
+  $("resume-manual").onclick = () => {
+    stopCamera();
+    workout.tracking = "manual";
+    workout.togglePause(performance.now());
+    showPhase();
+    $("pause").focus();
+  };
+  $("finish").onclick = finishWorkout;
+  $("back-to-plan").onclick = () => quickExercise ? openPlanner() : openWorkout();
+  $("history-button").onclick = showHistory;
+  $("history").onkeydown = (event) => {
+    if (event.key === "Escape") $("history").close();
+  };
+  $("clear-history").onclick = async () => {
+    if (!confirm("Delete all workout history from this browser?")) return;
+    try {
+      await workoutHistory("clear");
+      $("history-list").replaceChildren();
+      if (!$("summary").hidden) $("save-status").textContent = "Workout history cleared.";
+      $("history-status").textContent = "No workouts saved in this browser yet.";
+      $("clear-history").hidden = true;
+      if ($("history").open) $("history").querySelector("form button").focus();
+    } catch (error) {
+      console.error("Workout history not cleared", error);
+      $("history-status").textContent = "Could not clear your workout history.";
+    }
+  };
+
+  const selected = new URLSearchParams(location.search).get("exercise");
+  if (selected !== null) {
+    const url = new URL(location.href);
+    url.searchParams.delete("exercise");
+    history.replaceState(null, "", url);
+    if (Object.hasOwn(EXERCISES, selected)) {
+      routine.value = "single";
+      exerciseSelect.value = selected;
+      openWorkout();
+    }
+    else console.warn("Unknown exercise:", selected);
+  }
 })();

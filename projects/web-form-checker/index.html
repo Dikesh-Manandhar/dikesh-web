@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="Formwise counts your push-ups, squats and pull-ups through your camera, in the browser.">
-  <title>Formwise: rep counter for push-ups, squats and pull-ups</title>
+  <meta name="description" content="Count reps and time holds for eight bodyweight exercises with your camera or manual controls.">
+  <title>Formwise: rep counter and hold timer</title>
   <link rel="preload" href="assets/sofia-sans-extra-condensed-900.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/hero-poster.webp" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="styles.css?v=7cc875d6">
+  <link rel="stylesheet" href="styles.css?v=setup2">
 </head>
 <body>
   <div id="welcome" class="intro">
@@ -33,9 +33,13 @@
         <div class="hero-copy">
           <h1 id="hero-title">Make <span>it</span> <span>count.</span></h1>
           <div class="hero-action">
-            <p>Prop up your phone and train. Formwise watches through the camera and counts every full <span class="nowrap">push-up</span>, squat and <span class="nowrap">pull-up</span> out loud.</p>
-            <button id="enter-app" class="button button-primary button-large" type="button">Start a set</button>
-            <p class="hero-privacy">Video is processed on your device. Nothing is recorded or uploaded.</p>
+            <p>Prop up your phone. Formwise counts reps out loud and times your holds.</p>
+            <div class="hero-actions">
+              <a id="enter-app" class="button button-primary button-large" href="#movements">Start a set</a>
+              <button type="button" class="text-button plan-link" data-plan>Plan a workout</button>
+              <button type="button" class="button button-secondary home-workout" data-home-workout>Do a full home workout</button>
+            </div>
+            <p class="hero-privacy">Camera video stays on your device.</p>
           </div>
         </div>
 
@@ -47,57 +51,24 @@
 
       <section id="movements" class="movements" aria-labelledby="movements-title">
         <h2 id="movements-title">What are you training?</h2>
-        <ul>
-          <li>
-            <button class="movement" type="button" data-exercise="pushups">
-              <span class="movement-name">Push-ups</span>
-              <span class="movement-note">Phone on the floor, side on</span>
-              <img src="assets/pushup.webp" width="900" height="600" alt="" loading="lazy">
-            </button>
-          </li>
-          <li>
-            <button class="movement" type="button" data-exercise="squats">
-              <span class="movement-name">Squats</span>
-              <span class="movement-note">Phone at hip height, side on</span>
-              <img src="assets/squat-barbell.webp" width="1020" height="768" alt="" loading="lazy">
-            </button>
-          </li>
-          <li>
-            <button class="movement" type="button" data-exercise="pullups">
-              <span class="movement-name">Pull-ups</span>
-              <span class="movement-note">Phone far enough back to see your hips</span>
-              <img src="assets/pullup-bar.webp" width="768" height="512" alt="" loading="lazy">
-            </button>
-          </li>
-        </ul>
+        <p class="quick-note" id="quick-note">Choose an exercise to start the camera. No target needed.</p>
+        <ul id="movement-list" data-limit="4"></ul>
+        <a class="all-exercises" href="exercises.html">See all exercises</a>
       </section>
 
       <section id="setup" class="setup" aria-labelledby="setup-title">
-        <h2 id="setup-title">Half reps don’t count.</h2>
+        <h2 id="setup-title">Camera setup</h2>
         <div class="setup-detail">
           <table>
             <thead>
-              <tr><th scope="col">Movement</th><th scope="col">Keep in frame</th><th scope="col">One rep is</th></tr>
+              <tr><th scope="col">Movement</th><th scope="col">Keep in frame</th><th scope="col">What counts</th></tr>
             </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Push-up</th>
-                <td data-label="Keep in frame">One whole arm and your hips</td>
-                <td data-label="One rep is">Hold the top for a second so it learns your reach. Then all the way down, and arms straight again.</td>
-              </tr>
-              <tr>
-                <th scope="row">Squat</th>
-                <td data-label="Keep in frame">Hip, knee and ankle</td>
-                <td data-label="One rep is">Stand tall, sit until your knees are well bent, stand tall again.</td>
-              </tr>
-              <tr>
-                <th scope="row">Pull-up</th>
-                <td data-label="Keep in frame">Hands, shoulders and hips</td>
-                <td data-label="One rep is">Dead hang, pull until your shoulders rise, back to a dead hang.</td>
-              </tr>
+            <tbody id="setup-list">
+              <tr><td colspan="3">Camera instructions unavailable. Enable JavaScript and reload the page.</td></tr>
             </tbody>
           </table>
-          <p>If a joint slips out of frame, counting pauses until it’s back. Formwise is a rep counter, not medical advice.</p>
+          <a class="all-setups" href="camera-setup.html">See all camera setups</a>
+          <p>Tracking pauses if a required joint slips out of frame. Formwise estimates movement from your camera and does not provide medical advice.</p>
         </div>
       </section>
     </main>
@@ -113,22 +84,23 @@
       <a class="wordmark" href="#welcome" data-home>Formwise</a>
       <div class="header-actions">
         <span class="session-chip"><i id="session-indicator"></i><span id="session-label">SETUP</span></span>
-        <button id="how-it-works" class="text-button" type="button">Camera setup</button>
+        <button id="history-button" class="text-button" type="button">History</button>
+        <a id="how-it-works" class="text-button" href="camera-setup.html" target="_blank" rel="noopener" aria-label="Camera setup (opens in a new tab)">Camera setup</a>
       </div>
     </header>
 
-    <div class="workout-layout">
+    <div class="workout-layout" id="workout-layout">
       <section class="camera-column">
         <div class="camera-heading">
-          <h1 id="active-title">Push-up counter</h1>
+          <h1 id="active-title" tabindex="-1">Push-ups</h1>
           <div id="view-pill" class="view-pill">Camera off</div>
         </div>
         <div id="camera-frame" class="camera-frame">
-          <video id="webcam" autoplay playsinline muted aria-hidden="true"></video>
+          <video id="webcam" width="640" height="480" autoplay playsinline muted aria-hidden="true"></video>
           <canvas id="output_canvas" aria-label="Live camera preview with pose tracking"></canvas>
           <div id="camera-placeholder" class="camera-placeholder">
-            <strong>Camera’s off</strong>
-            <span>Pick a movement, then start the session.</span>
+            <video id="demo-video" width="960" height="600" muted playsinline loop preload="none" aria-label="Exercise demonstration"></video>
+            <button id="demo-toggle" type="button" class="hero-toggle">Play video</button>
           </div>
           <div class="camera-overlay-top"><span class="camera-state"><i id="camera-dot"></i><span id="camera-status">CAMERA OFF</span></span><span id="camera-view-label">MIRROR VIEW</span></div>
         </div>
@@ -136,54 +108,168 @@
           <p id="feedback" class="feedback" role="status" aria-live="polite">Prop up your phone, get in position, then start the session.</p>
           <button id="voice-toggle" class="voice-toggle is-on" type="button">Voice on</button>
         </div>
-        <p class="camera-footnote">Video stays on this device and is not saved.</p>
+        <p id="privacy" class="camera-footnote">Video stays on this device and is not saved.</p>
+        <p id="voice-status" class="camera-footnote" role="status"></p>
+        <p id="demo-error" class="camera-footnote" role="status" hidden>Demonstration unavailable. Select Retry video to try again.</p>
+        <details class="camera-footnote demo-credit">
+          <summary>Video credits</summary>
+          <p>Push-ups: U.S. Army, public domain. Use does not imply Department of Defense endorsement.</p>
+          <p>
+            <a href="https://mixkit.co/free-stock-video/a-young-woman-wearing-a-black-sportswear-outfit-performs-squats-52106/" target="_blank" rel="noopener">Squats</a> and
+            <a href="https://mixkit.co/free-stock-video/a-young-woman-clad-in-snugly-black-sportswear-doing-lunges-52112/" target="_blank" rel="noopener">lunges</a>:
+            <a href="https://mixkit.co/license/#videoFree" target="_blank" rel="noopener">Mixkit Stock Video Free License</a>.
+          </p>
+          <p>
+            <a href="https://wger.de/media/exercise-video/475/11ab2a25-ca6b-481f-9161-1043c17e2534.mp4" target="_blank" rel="noopener">Pull-ups by Goulart</a> via wger.
+            Clip and still: <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.
+          </p>
+          <p>
+            <a href="https://commons.wikimedia.org/wiki/File:Jumping_Jacks-GcfADxQr0kI.webm" target="_blank" rel="noopener">Jumping Jacks by Paul Sandburg Fitness</a>.
+            Clip and still: <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>.
+          </p>
+          <p>Formwise trimmed, cropped and muted the clips, converted them to black and white and extracted the stills.</p>
+        </details>
       </section>
 
       <aside class="workout-sidebar" aria-label="Workout controls">
-        <div class="stats-card">
-          <div class="stats-main"><div class="rep-count" id="count-value">0</div><div class="rep-unit">Full reps</div></div>
-          <div class="range-heading"><span>Range of motion</span><strong id="range-value">--</strong></div>
-          <div class="range-track"><div id="progress-bar"></div></div>
-          <p id="phase-label" class="phase-label">Ready to begin</p>
+        <div id="quick-start" hidden>
+          <button type="button" class="button button-primary button-start" id="retry-camera" hidden>Retry camera</button>
+          <div class="session-controls">
+            <button type="button" class="button button-secondary" id="quick-manual">Use manual</button>
+            <button type="button" class="button button-secondary" id="quick-cancel">Cancel</button>
+          </div>
         </div>
-
-        <div class="session-controls">
-          <button id="start-button" class="button button-primary button-start" type="button">Start session</button>
-          <button id="stop-button" class="button button-secondary" type="button" disabled>Stop</button>
-        </div>
-
-        <div class="fields">
-          <div>
+        <form id="plan">
+          <label class="field-label" for="routine">Workout</label>
+          <select id="routine" class="select-control">
+            <option value="home">Full-body home workout</option>
+            <option value="custom">Create a workout</option>
+            <option value="single">Single exercise</option>
+            <option value="bodyweight">Push-ups + squats</option>
+            <option value="bar">Pull-ups + push-ups + squats</option>
+            <option value="legs">Lunges + glute bridges + wall sits</option>
+            <option value="core">Jumping jacks + planks</option>
+          </select>
+          <p id="template-status" class="plan-note" role="status"></p>
+          <div class="fields">
+            <div>
+              <label class="field-label" for="tracking">Tracking</label>
+              <select id="tracking" class="select-control">
+                <option value="camera" selected>Camera</option>
+                <option value="manual">Manual</option>
+              </select>
+            </div>
+            <div id="view-control">
+              <label class="field-label" for="view-select">Camera angle</label>
+              <select id="view-select" class="select-control">
+                <option value="auto">Auto detect</option>
+                <option value="side">Side view</option>
+                <option value="front">Front view</option>
+              </select>
+            </div>
+          </div>
+          <div id="single-exercise">
             <label class="field-label" for="exercise-select">Exercise</label>
             <select id="exercise-select" class="select-control">
               <option value="pushups">Push-ups</option>
               <option value="squats">Squats</option>
               <option value="pullups">Pull-ups</option>
+              <option value="planks">Planks</option>
+              <option value="lunges">Lunges</option>
+              <option value="jacks">Jumping jacks</option>
+              <option value="bridges">Glute bridges</option>
+              <option value="wallsits">Wall sits</option>
             </select>
           </div>
-          <div id="view-control" class="view-control">
-            <label class="field-label" for="view-select">Camera angle</label>
-            <select id="view-select" class="select-control">
-              <option value="auto">Auto detect</option>
-              <option value="side">Side view</option>
-              <option value="front">Front view</option>
-            </select>
+          <div id="targets"></div>
+          <button type="button" id="add-exercise" class="text-button" hidden>Add exercise</button>
+          <div class="fields">
+            <div>
+              <label class="field-label" id="sets-label" for="sets">Sets</label>
+              <input class="select-control" id="sets" type="number" inputmode="numeric" min="1" max="20" value="1" required>
+            </div>
+            <div>
+              <label class="field-label" for="rest">Rest (seconds)</label>
+              <input class="select-control" id="rest" type="number" inputmode="numeric" min="0" max="600" value="30" required>
+            </div>
           </div>
+          <p class="plan-note" id="plan-note"></p>
+          <button id="start-button" class="button button-primary button-start" type="submit">Start workout</button>
+          <button id="cancel-start" class="text-button" type="button" hidden>Cancel camera setup</button>
+          <div id="template-controls" hidden>
+            <label for="template-name" class="field-label">Workout name</label>
+            <input id="template-name" class="select-control" type="text" maxlength="60" placeholder="Name to save on this device">
+            <div class="session-controls">
+              <button id="save-template" class="button button-secondary" type="button">Save workout</button>
+              <button id="delete-template" class="text-button" type="button" hidden>Delete</button>
+            </div>
+          </div>
+        </form>
+
+        <div id="live" hidden>
+          <div class="set-heading"><strong id="set-label"></strong><span id="elapsed"></span></div>
+          <div class="stats-main"><div class="rep-count" id="count-value">0</div><div class="rep-unit" id="rep-unit">Reps</div></div>
+          <p id="leg-counts" hidden></p>
+          <div id="range">
+            <div class="range-heading"><span>Range of motion</span><strong id="range-value">--</strong></div>
+            <div class="range-track"><div id="progress-bar"></div></div>
+            <p id="phase-label" class="phase-label"></p>
+          </div>
+          <div class="session-controls" id="rep-controls">
+            <button type="button" id="minus" class="button button-secondary" aria-label="Remove one rep">-1</button>
+            <button type="button" id="plus" class="button button-secondary">+1 rep</button>
+            <button type="button" id="right-leg" class="button button-secondary" hidden>+1 right</button>
+            <button type="button" id="end-set" class="button button-primary">End set</button>
+          </div>
+          <div class="session-controls" id="rest-controls" hidden>
+            <button type="button" id="extend" class="button button-secondary">+15 seconds</button>
+            <button type="button" id="skip-rest" class="button button-primary">Skip rest</button>
+          </div>
+          <div class="session-controls">
+            <button type="button" id="pause" class="button button-secondary">Pause</button>
+            <button type="button" id="finish" class="button button-secondary">Finish workout</button>
+          </div>
+          <button type="button" id="resume-manual" class="text-button" hidden>Resume without camera</button>
+          <p id="up-next" class="plan-note"></p>
         </div>
 
         <div class="guide-card">
-          <div id="guide-art" class="guide-art" aria-hidden="true"></div>
-          <div class="guide-content"><h2 id="guide-title">Push-up position</h2><p id="guide-copy"></p></div>
+          <button id="guide-art" type="button" class="guide-art" aria-label="Play movement guide">
+            <video width="640" height="400" muted loop playsinline preload="none" aria-hidden="true"></video>
+          </button>
+          <div class="guide-content">
+            <h2 id="guide-title">Push-up position</h2>
+            <p id="guide-copy"></p>
+            <p id="guide-error" role="status" hidden>Animation unavailable. Tap the guide to retry.</p>
+          </div>
         </div>
+        <button type="button" class="button button-secondary home-workout" data-home-workout>Do a full home workout</button>
       </aside>
     </div>
+    <section id="summary" class="recap" hidden>
+      <h1 tabindex="-1" id="summary-title">Workout complete</h1>
+      <div id="summary-body"></div>
+      <p id="save-status" role="status"></p>
+      <button id="choose-another" class="button button-primary" type="button" hidden>Choose another exercise</button>
+      <button id="back-to-plan" class="button button-primary" type="button">Back to setup</button>
+      <button type="button" class="button button-secondary home-workout" data-home-workout>Do a full home workout</button>
+    </section>
+    <dialog id="history" class="recap" aria-labelledby="history-title">
+      <div class="set-heading">
+        <h2 id="history-title">History</h2>
+        <form method="dialog"><button class="text-button">Close</button></form>
+      </div>
+      <p id="history-status" role="status"></p>
+      <div id="history-list"></div>
+      <button id="clear-history" type="button" class="text-button" hidden>Clear history</button>
+    </dialog>
   </main>
 
   <script src="intro.js?v=a98d0bc9"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils"></script>
-  <script src="voice.js?v=b4b00efd"></script>
-  <script src="script.js?v=e4377a65"></script>
+  <script src="movements.js?v=setup2"></script>
+  <script src="voice.js?v=library1"></script>
+  <script src="guide.js?v=demos1"></script>
+  <script src="workout.js?v=quick1"></script>
+  <script src="script.js?v=setup1"></script>
 </body>
 </html>
